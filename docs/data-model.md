@@ -78,3 +78,6 @@ and staying within features both databases have.
 - One account per email address and phone number. Family members sharing a number cannot each have
   their own; inbound replies could not be attributed otherwise.
 - `SessionItem` copies content instead of pointing at a library entry, so history stays accurate.
+
+The trainer's content library (`Exercise`, `Food`, `Template`, `TemplateItem`) is described in
+[library.md](library.md).
