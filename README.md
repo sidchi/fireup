@@ -7,20 +7,22 @@ each client their workout or meal plan by email or WhatsApp at the right time, a
 in one place. Installable web app (PWA) for iPhone, Android and desktop. All data in this repository
 is synthetic.
 
-**Status:** early. The app scaffold and offline shell are in place; accounts, plans and messaging
-are next. See the [roadmap](ROADMAP.md).
+**Status:** early. The app scaffold, offline shell and data model are in place; accounts, plans and
+messaging are next. See the [roadmap](ROADMAP.md).
 
 ## Quick start
 
 Requires Node.js 22.
 
 ```bash
-npm ci
+npm ci             # also generates the Prisma client
+npm run db:deploy  # create the local SQLite database
+npm run db:seed    # synthetic trainers and clients
 npm run dev        # http://localhost:3000
 ```
 
-No environment variables are required yet. [`.env.example`](.env.example) documents the optional
-ones.
+No environment variables are required locally. [`.env.example`](.env.example) documents the
+optional ones.
 
 ## Commands
 
@@ -31,6 +33,8 @@ ones.
 | `npm run build && npm start` | Production build and server, with the service worker enabled |
 | `npm run e2e`                | Playwright on desktop and mobile viewports (build first)     |
 | `npm run icons`              | Regenerate the PWA icons                                     |
+| `npm run db:migrate`         | Create a SQLite migration after a schema change              |
+| `npm run db:sync-postgres`   | Regenerate the Postgres schema from the SQLite one           |
 
 For end-to-end tests, install the browser once with `npx playwright install chromium`.
 
@@ -40,7 +44,8 @@ For end-to-end tests, install the browser once with `npx playwright install chro
 src/app/         routes, web app manifest, offline page, health check
 src/components/  React components
 src/lib/         framework-independent logic
-src/test/        test harnesses (runs public/sw.js against a fake worker scope)
+prisma/          schema, migrations (SQLite and Postgres) and seed
+src/test/        test harnesses (service worker scope, throwaway databases)
 public/          service worker and icons
 e2e/             Playwright specs
 docs/            design notes
@@ -48,12 +53,15 @@ docs/            design notes
 
 ## Design notes
 
+- [Data model](docs/data-model.md)
 - [Installable web app and offline behaviour](docs/pwa.md)
 
 ## Deploying
 
 `vercel.json` is ready: import the repository in Vercel and set `NEXT_PUBLIC_APP_URL` to the
-deployed origin.
+deployed origin and `DATABASE_URL` to a Postgres database (for Neon, the pooled URL, plus
+`DIRECT_URL` with the direct one). The Vercel build applies pending migrations, so give preview
+deployments their own database or Neon branch.
 
 ## License
 
