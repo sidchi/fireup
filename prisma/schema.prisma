@@ -66,20 +66,60 @@ enum MessageStatus {
 
 /// A person who can sign in. Deleting a user removes everything that is theirs.
 model User {
-  id        String   @id @default(cuid())
+  id              String    @id @default(cuid())
   /// Lower-cased before it is stored. Null for a client who only uses WhatsApp.
-  email     String?  @unique
-  name      String
-  role      UserRole
+  email           String?   @unique
+  /// Set the first time a sign-in proves the person controls `email`.
+  emailVerifiedAt DateTime?
+  name            String
+  role            UserRole
   /// IANA name, e.g. "Asia/Kolkata".
-  timeZone  String   @default("UTC")
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  timeZone        String    @default("UTC")
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 
   trainerProfile TrainerProfile?
   /// One per trainer this person is a client of.
   clientProfiles ClientProfile[]
   channels       Channel[]
+  accounts       Account[]
+}
+
+/// An external identity (Google) that signs in as a user. Provider tokens are deliberately not
+/// stored: the app only needs to know who the person is, never to call Google as them.
+model Account {
+  id                String   @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  createdAt         DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+/// A pending magic link. Single use: it is deleted when redeemed.
+model VerificationToken {
+  /// The email address the link was sent to.
+  identifier String
+  /// Hash of the token in the link (NextAuth hashes it with the app secret).
+  token      String   @unique
+  expires    DateTime
+
+  @@index([expires])
+}
+
+/// Fixed-window counter behind rate limits. `key` is a hash, so no address is stored.
+model RateLimitWindow {
+  key         String
+  windowStart DateTime
+  count       Int      @default(1)
+
+  @@id([key, windowStart])
+  @@index([windowStart])
 }
 
 model TrainerProfile {
