@@ -392,8 +392,9 @@ model Session {
   id        String        @id @default(cuid())
   planId    String
   title     String
-  /// UTC instant. Display and recurrence use the client's time zone.
-  startsAt  DateTime
+  /// UTC instant, or null for a draft that has not been scheduled. Display and recurrence use
+  /// the client's time zone.
+  startsAt  DateTime?
   status    SessionStatus @default(SCHEDULED)
   createdAt DateTime      @default(now())
   updatedAt DateTime      @updatedAt
