@@ -19,6 +19,7 @@ describe("seed", () => {
   async function counts() {
     return {
       users: await db.prisma.user.count(),
+      hours: await db.prisma.businessHours.count(),
       channels: await db.prisma.channel.count(),
       clients: await db.prisma.clientProfile.count(),
       consent: await db.prisma.consentEvent.count(),
@@ -34,6 +35,7 @@ describe("seed", () => {
     expect(await counts()).toEqual(first);
     expect(first).toEqual({
       users: 5,
+      hours: 10,
       channels: 6,
       clients: 4,
       consent: 8,
