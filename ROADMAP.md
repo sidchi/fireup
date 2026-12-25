@@ -4,7 +4,7 @@ Platform for trainers and dietitians to plan sessions and communicate with clien
 
 - [x] 1. Scaffold: Next.js 15 + TypeScript PWA (manifest, icons, service worker shell, installable), Tailwind, ESLint/Prettier, Vitest, Playwright, GitHub Actions CI, README, .env.example, Vercel config
 - [x] 2. Data model: Prisma schema (User with roles TRAINER/CLIENT/ADMIN, TrainerProfile, ClientProfile, Invite, Channel with consent, Plan, Session, SessionItem, Attachment, Message, Reply), SQLite dev / Postgres prod, seed with synthetic trainers and clients
-- [ ] 3. Auth and roles: NextAuth (email magic link, Google), role-based route and API guards, admin bootstrap, tests
+- [x] 3. Auth and roles: NextAuth (email magic link, Google), role-based route and API guards, admin bootstrap, tests
 - [ ] 4. Trainer onboarding: registration, profile (specialty: trainer/dietitian), time zone, branding, business hours
 - [ ] 5. Client invites: invite by email/WhatsApp link, expiry and revocation, client accepts, adds email and WhatsApp number, OTP verification, consent capture per channel
 - [ ] 6. Content library: exercises (name, sets/reps, notes, YouTube link with validation and preview), food items (macros, notes), reusable templates

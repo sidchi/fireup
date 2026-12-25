@@ -7,6 +7,7 @@ erDiagram
   User ||--o| TrainerProfile : "is a trainer"
   User ||--o{ ClientProfile : "is a client"
   User ||--o{ Channel : "reachable on"
+  User ||--o{ Account : "signs in with"
   TrainerProfile ||--o{ ClientProfile : has
   TrainerProfile ||--o{ Invite : sends
   Invite |o--o| ClientProfile : creates
@@ -70,8 +71,8 @@ and staying within features both databases have.
 
 ## Choices to revisit
 
-- `Session` is a workout or meal slot. Sign-in (item 3) will use cookie sessions, so it needs no
-  table of the same name.
+- `Session` is a workout or meal slot. Logins are signed cookies, so they need no table of the same
+  name; [sign-in](auth.md) adds only `Account`, `VerificationToken` and `RateLimitWindow`.
 - One account per email address and phone number. Family members sharing a number cannot each have
   their own; inbound replies could not be attributed otherwise.
 - `SessionItem` copies content instead of pointing at a library entry, so history stays accurate.
