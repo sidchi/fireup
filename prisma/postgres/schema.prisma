@@ -50,7 +50,12 @@ enum ConsentSource {
   ADMIN
 }
 
-enum SessionStatus {
+enum ScheduleFrequency {
+  ONCE
+  WEEKLY
+}
+
+enum OccurrenceStatus {
   SCHEDULED
   SKIPPED
   COMPLETED
@@ -387,25 +392,69 @@ model Plan {
   @@index([clientProfileId])
 }
 
-/// A workout or meal session at one instant. Not a login session: logins are cookie based.
+/// The content of a workout or meal: items and files. When it happens is in `schedule` and
+/// `occurrences`; with neither it is a draft. Not a login session: logins are cookie based.
 model Session {
-  id        String        @id @default(cuid())
+  id        String   @id @default(cuid())
   planId    String
   title     String
-  /// UTC instant, or null for a draft that has not been scheduled. Display and recurrence use
-  /// the client's time zone.
-  startsAt  DateTime?
-  status    SessionStatus @default(SCHEDULED)
-  createdAt DateTime      @default(now())
-  updatedAt DateTime      @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   plan        Plan          @relation(fields: [planId], references: [id], onDelete: Cascade)
   items       SessionItem[]
   attachments Attachment[]
+  schedule    Schedule?
+  occurrences Occurrence[]
   messages    Message[]
   replies     Reply[]
 
-  @@index([planId, startsAt])
+  @@index([planId])
+}
+
+/// The rule that produces a session's dates, in wall-clock time so that 07:00 stays 07:00
+/// across daylight saving changes. Dates are "YYYY-MM-DD" in `timeZone`.
+model Schedule {
+  id            String            @id @default(cuid())
+  sessionId     String            @unique
+  frequency     ScheduleFrequency
+  /// The client's IANA zone when the schedule was saved.
+  timeZone      String
+  startDate     String
+  /// Minutes after midnight, 0 to 1439.
+  minute        Int
+  /// Bit set for WEEKLY: 1 is Monday, 64 is Sunday. 0 for ONCE.
+  weekdays      Int               @default(0)
+  intervalWeeks Int               @default(1)
+  /// Last date a WEEKLY schedule may fall on. Null means until stopped.
+  untilDate     String?
+  /// Bumped by every save, so a top-up working from an older rule writes nothing.
+  revision      Int               @default(0)
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+}
+
+/// One date a session happens on. Written ahead over a rolling window.
+model Occurrence {
+  id        String           @id @default(cuid())
+  sessionId String
+  /// The date the rule produced it for. It stays when the occurrence is moved, so the rule
+  /// does not produce that date again.
+  slotDate  String
+  /// UTC instant.
+  startsAt  DateTime
+  status    OccurrenceStatus @default(SCHEDULED)
+  /// The trainer changed this date's time.
+  moved     Boolean          @default(false)
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, slotDate])
+  @@index([sessionId, startsAt])
   @@index([status, startsAt])
 }
 

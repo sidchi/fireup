@@ -165,7 +165,10 @@ async function seedRelationship(
       sessions: {
         create: {
           title: content.session,
-          startsAt,
+          // One upcoming date, without a repeating rule.
+          occurrences: {
+            create: { slotDate: startsAt.toISOString().slice(0, 10), startsAt },
+          },
           items: { create: content.items.map((item, position) => ({ ...item, position })) },
         },
       },

@@ -63,7 +63,9 @@ describe("schema constraints", () => {
         sessions: {
           create: {
             title: "Session",
-            startsAt: new Date("2026-03-01T06:00:00Z"),
+            occurrences: {
+              create: { slotDate: "2026-03-01", startsAt: new Date("2026-03-01T06:00:00Z") },
+            },
             items: { create: { position: 0, kind: "NOTE", title: "Warm up" } },
           },
         },
@@ -94,12 +96,13 @@ describe("schema constraints", () => {
     return {
       plans: await db.prisma.plan.count({ where: { clientProfileId } }),
       items: await db.prisma.sessionItem.count({ where: { sessionId } }),
+      dates: await db.prisma.occurrence.count({ where: { sessionId } }),
       messages: await db.prisma.message.count({ where: { clientProfileId } }),
       replies: await db.prisma.reply.count({ where: { clientProfileId } }),
       consent: await db.prisma.consentEvent.count({ where: { clientProfileId } }),
     };
   }
-  const nothing = { plans: 0, items: 0, messages: 0, replies: 0, consent: 0 };
+  const nothing = { plans: 0, items: 0, dates: 0, messages: 0, replies: 0, consent: 0 };
 
   it("erases everything of a client's when their account is deleted", async () => {
     const { user, client, sessionId } = await withHistory();

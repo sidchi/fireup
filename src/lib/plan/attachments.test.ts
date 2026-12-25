@@ -127,11 +127,13 @@ describe("downloading", () => {
     expect(await status({ id: mine.trainerUser.id, role: "ADMIN" })).toBe(404);
     expect(await status(mine.clientUser)).toBe(404);
 
-    const where = { id: mine.sessionId };
-    await db.prisma.session.update({ where, data: { startsAt: new Date("2026-03-01T06:00Z") } });
+    const where = { sessionId: mine.sessionId };
+    await db.prisma.occurrence.create({
+      data: { sessionId: where.sessionId, slotDate: "2026-03-01", startsAt: new Date() },
+    });
     expect(await status(mine.clientUser)).toBe(200);
     expect(await status(theirs.clientUser)).toBe(404);
-    await db.prisma.session.update({ where, data: { status: "SKIPPED" } });
+    await db.prisma.occurrence.updateMany({ where, data: { status: "SKIPPED" } });
     expect(await status(mine.clientUser)).toBe(404);
 
     mine.store.files.clear();
