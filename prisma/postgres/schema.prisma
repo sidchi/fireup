@@ -1,0 +1,305 @@
+// GENERATED FILE: do not edit. Source: prisma/schema.prisma.
+// Regenerate with `npm run db:sync-postgres`; CI fails if this file is out of date.
+//
+// Identical models, Postgres datasource. Postgres migrations live next to this file in
+// prisma/postgres/migrations.
+
+// fireup data model. See docs/data-model.md for the diagram and the reasoning.
+//
+// This is the canonical schema: SQLite in development and tests (better-sqlite3 driver
+// adapter). Production runs on Postgres (pg driver adapter) from prisma/postgres/schema.prisma,
+// which `npm run db:sync-postgres` derives from this file; only the datasource differs.
+// Keep it portable: no arrays, no JSON columns, no native types. A schema change needs a
+// migration for each provider.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  TRAINER
+  CLIENT
+  ADMIN
+}
+
+enum Specialty {
+  TRAINER
+  DIETITIAN
+}
+
+enum ChannelType {
+  EMAIL
+  WHATSAPP
+}
+
+enum ConsentAction {
+  GRANTED
+  REVOKED
+}
+
+enum ConsentSource {
+  INVITE_ACCEPTANCE
+  SETTINGS
+  INBOUND_KEYWORD
+  UNSUBSCRIBE_LINK
+  ADMIN
+}
+
+enum SessionStatus {
+  SCHEDULED
+  SKIPPED
+  COMPLETED
+}
+
+enum SessionItemKind {
+  EXERCISE
+  FOOD
+  NOTE
+}
+
+enum MessageStatus {
+  QUEUED
+  SENT
+  DELIVERED
+  READ
+  FAILED
+}
+
+/// A person who can sign in. Deleting a user removes everything that is theirs.
+model User {
+  id        String   @id @default(cuid())
+  /// Lower-cased before it is stored. Null for a client who only uses WhatsApp.
+  email     String?  @unique
+  name      String
+  role      UserRole
+  /// IANA name, e.g. "Asia/Kolkata".
+  timeZone  String   @default("UTC")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  trainerProfile TrainerProfile?
+  /// One per trainer this person is a client of.
+  clientProfiles ClientProfile[]
+  channels       Channel[]
+}
+
+model TrainerProfile {
+  id           String    @id @default(cuid())
+  userId       String    @unique
+  businessName String
+  specialty    Specialty
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  user    User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clients ClientProfile[]
+  invites Invite[]
+}
+
+/// The relationship between one trainer and one client, and the boundary for everything that
+/// trainer may see. A person with a trainer and a dietitian has two, which share nothing.
+model ClientProfile {
+  id        String   @id @default(cuid())
+  trainerId String
+  userId    String
+  /// The trainer's private notes.
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  trainer       TrainerProfile @relation(fields: [trainerId], references: [id], onDelete: Cascade)
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  invite        Invite?
+  consentEvents ConsentEvent[]
+  plans         Plan[]
+  messages      Message[]
+  replies       Reply[]
+
+  @@unique([trainerId, userId])
+  /// Target of composite foreign keys that tie a profile to its own user's channels.
+  @@unique([id, userId])
+  @@index([userId])
+}
+
+model Invite {
+  id              String    @id @default(cuid())
+  trainerId       String
+  /// SHA-256 of the token in the invite link. The token itself is never stored.
+  tokenHash       String    @unique
+  email           String?
+  phone           String?
+  expiresAt       DateTime
+  acceptedAt      DateTime?
+  revokedAt       DateTime?
+  clientProfileId String?   @unique
+  createdAt       DateTime  @default(now())
+
+  trainer       TrainerProfile @relation(fields: [trainerId], references: [id], onDelete: Cascade)
+  clientProfile ClientProfile? @relation(fields: [clientProfileId], references: [id], onDelete: Cascade)
+
+  @@index([trainerId, createdAt])
+}
+
+/// An address a person can be reached on. Belongs to the person, not to a trainer.
+model Channel {
+  id         String      @id @default(cuid())
+  userId     String
+  type       ChannelType
+  /// Lower-cased email address, or E.164 phone number.
+  address    String
+  verifiedAt DateTime?
+  /// Set by STOP or unsubscribe. Blocks every trainer's messages until the person opts back in.
+  optedOutAt DateTime?
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  consentEvents ConsentEvent[]
+  messages      Message[]
+  replies       Reply[]
+
+  @@unique([userId, type])
+  /// One owner per address, so an inbound reply identifies exactly one person.
+  @@unique([type, address])
+  @@unique([id, userId])
+}
+
+/// Append-only history of what a client agreed to, per trainer and channel. The latest event
+/// wins. Rows are never updated.
+model ConsentEvent {
+  id              String        @id @default(cuid())
+  clientProfileId String
+  channelId       String
+  userId          String
+  action          ConsentAction
+  source          ConsentSource
+  /// Version of the consent wording the person saw.
+  policyVersion   String
+  createdAt       DateTime      @default(now())
+
+  clientProfile ClientProfile @relation(fields: [clientProfileId, userId], references: [id, userId], onDelete: Cascade)
+  channel       Channel       @relation(fields: [channelId, userId], references: [id, userId], onDelete: Cascade)
+
+  @@index([clientProfileId, channelId, createdAt])
+}
+
+/// A programme of sessions for one client.
+model Plan {
+  id              String   @id @default(cuid())
+  clientProfileId String
+  title           String
+  notes           String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  clientProfile ClientProfile @relation(fields: [clientProfileId], references: [id], onDelete: Cascade)
+  sessions      Session[]
+
+  @@index([clientProfileId])
+}
+
+/// A workout or meal session at one instant. Not a login session: logins are cookie based.
+model Session {
+  id        String        @id @default(cuid())
+  planId    String
+  title     String
+  /// UTC instant. Display and recurrence use the client's time zone.
+  startsAt  DateTime
+  status    SessionStatus @default(SCHEDULED)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  plan        Plan          @relation(fields: [planId], references: [id], onDelete: Cascade)
+  items       SessionItem[]
+  attachments Attachment[]
+  messages    Message[]
+  replies     Reply[]
+
+  @@index([planId, startsAt])
+  @@index([status, startsAt])
+}
+
+/// One exercise, food item or note. A copy of the content, not a reference to a library entry,
+/// so later library edits cannot rewrite what a client was already sent.
+model SessionItem {
+  id        String          @id @default(cuid())
+  sessionId String
+  position  Int
+  kind      SessionItemKind
+  title     String
+  details   String?
+  videoUrl  String?
+
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, position])
+}
+
+model Attachment {
+  id          String   @id @default(cuid())
+  sessionId   String
+  /// Storage key, never a public URL; access goes through a per-client check.
+  storageKey  String   @unique
+  fileName    String
+  contentType String
+  sizeBytes   Int
+  createdAt   DateTime @default(now())
+
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+}
+
+/// Something sent to a client.
+model Message {
+  id                String        @id @default(cuid())
+  clientProfileId   String
+  channelId         String
+  userId            String
+  sessionId         String?
+  /// Makes enqueueing safe to repeat.
+  idempotencyKey    String        @unique
+  body              String
+  status            MessageStatus @default(QUEUED)
+  providerMessageId String?       @unique
+  sentAt            DateTime?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  clientProfile ClientProfile @relation(fields: [clientProfileId, userId], references: [id, userId], onDelete: Cascade)
+  channel       Channel       @relation(fields: [channelId, userId], references: [id, userId], onDelete: Cascade)
+  session       Session?      @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  replies       Reply[]
+
+  @@index([clientProfileId, createdAt])
+  @@index([sessionId])
+}
+
+/// Something a client sent back.
+model Reply {
+  id                String    @id @default(cuid())
+  clientProfileId   String
+  channelId         String
+  userId            String
+  sessionId         String?
+  inReplyToId       String?
+  /// Providers redeliver webhooks; this makes storing a reply idempotent.
+  providerMessageId String    @unique
+  body              String?
+  mediaKey          String?
+  receivedAt        DateTime  @default(now())
+  /// Null until the trainer has seen it.
+  readAt            DateTime?
+
+  clientProfile ClientProfile @relation(fields: [clientProfileId, userId], references: [id, userId], onDelete: Cascade)
+  channel       Channel       @relation(fields: [channelId, userId], references: [id, userId], onDelete: Cascade)
+  session       Session?      @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  inReplyTo     Message?      @relation(fields: [inReplyToId], references: [id], onDelete: SetNull)
+
+  @@index([clientProfileId, receivedAt])
+}

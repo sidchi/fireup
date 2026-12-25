@@ -26,7 +26,17 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      - run: npm ci
+      - run: npm ci # postinstall runs `prisma generate`
+      - name: Postgres schema is derived from the SQLite schema
+        run: npm run db:sync-postgres -- --check
+      - name: Migrations match schema, seed applies twice
+        env:
+          DATABASE_URL: file:./ci.db
+        run: |
+          npx prisma migrate deploy
+          npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
+          npx prisma db seed
+          npx prisma db seed
       - name: Lint
         run: npm run lint
       - name: Format
@@ -48,3 +58,43 @@ jobs:
           name: playwright-report
           path: e2e/.report
           retention-days: 7
+
+  postgres:
+    # Production runs on Postgres: apply its migrations to a real server and run the whole
+    # test suite against it. Every database test gets its own schema.
+    name: Postgres (migrations, seed, tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: fireup
+          POSTGRES_PASSWORD: fireup
+          POSTGRES_DB: fireup
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U fireup"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # Set for every step, so `npm ci`'s postinstall already generates the Postgres client.
+      DATABASE_URL: postgresql://fireup:fireup@localhost:5432/fireup
+      TEST_DATABASE_URL: postgresql://fireup:fireup@localhost:5432/fireup
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Migrations match schema, seed applies twice
+        run: |
+          npx prisma migrate deploy
+          npx prisma migrate diff --from-config-datasource --to-schema prisma/postgres/schema.prisma --exit-code
+          npx prisma db seed
+          npx prisma db seed
+      - name: Test
+        run: npm test
