@@ -93,7 +93,7 @@ export async function deleteAttachment(
 
 /**
  * The attachment, if this user may read it: the trainer who owns it, or the client it is for
- * once the session is scheduled and not skipped. Nobody else, administrators included.
+ * once the session has a date that is not skipped. Nobody else, administrators included.
  */
 export function findReadableAttachment(
   prisma: PrismaClient,
@@ -105,8 +105,7 @@ export function findReadableAttachment(
     session = { plan: { clientProfile: { trainer: { userId: user.id } } } };
   } else if (user.role === "CLIENT") {
     session = {
-      startsAt: { not: null },
-      status: { not: "SKIPPED" },
+      occurrences: { some: { status: { not: "SKIPPED" } } },
       plan: { clientProfile: { userId: user.id } },
     };
   } else return Promise.resolve(null);

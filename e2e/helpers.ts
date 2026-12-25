@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 
-import { expect, type Page } from "@playwright/test";
+import { type Browser, expect, type Page } from "@playwright/test";
 
 import { E2E_OUTBOX_DIR } from "./env";
 
@@ -44,4 +44,27 @@ export async function signInNewTrainer(page: Page) {
   await page.getByLabel("Business name").fill("Priya Fitness (demo)");
   await page.getByRole("button", { name: "Finish setup" }).click();
   await expect(page.getByRole("region", { name: "Your profile" })).toBeVisible();
+}
+
+/** Invites a new client by email, accepts in a separate browser, and returns to the list. */
+export async function acceptInvite(page: Page, browser: Browser, name: string) {
+  const email = `client-${randomUUID()}@example.com`;
+  await page.goto("/trainer/clients");
+  await page.getByLabel("Client's name").fill(name);
+  await page.getByLabel("Email address").fill(email);
+  await page.getByRole("button", { name: "Create invite" }).click();
+  const link = await page.getByLabel("Invite link (shown only now)").inputValue();
+
+  const context = await browser.newContext();
+  const client = await context.newPage();
+  await client.goto(link);
+  await client.getByLabel(/by email/).check();
+  await client.getByRole("button", { name: "Send me a code" }).click();
+  const codeField = client.getByLabel(`Code sent to ${email}`);
+  await expect(codeField).toBeVisible();
+  await codeField.fill((await latestMessage(email)).text!.match(/\b\d{6}\b/)![0]);
+  await client.getByRole("button", { name: "Confirm" }).click();
+  await expect(client.getByRole("heading", { name: "You're in" })).toBeVisible();
+  await context.close();
+  await page.reload();
 }
