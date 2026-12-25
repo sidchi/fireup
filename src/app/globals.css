@@ -1,0 +1,13 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand: #c2410c;
+  --color-brand-soft: #fff7ed;
+}
+
+body {
+  min-height: 100dvh;
+  /* Keep content clear of notches and home indicators when installed. */
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+}
