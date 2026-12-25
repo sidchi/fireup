@@ -1,31 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { readdir, readFile } from "node:fs/promises";
-import path from "node:path";
 
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
-import { E2E_ADMIN_EMAIL, E2E_OUTBOX_DIR } from "./env";
-
-/** The sign-in link most recently "sent" to `address`. */
-async function signInLink(address: string): Promise<string> {
-  let link: string | undefined;
-  await expect
-    .poll(async () => {
-      const files = (await readdir(E2E_OUTBOX_DIR).catch(() => [])).sort().reverse();
-      for (const file of files) {
-        const email = JSON.parse(await readFile(path.join(E2E_OUTBOX_DIR, file), "utf8"));
-        if (email.to === address) return (link = email.text.match(/https?:\/\/\S+/)?.[0]);
-      }
-    })
-    .toBeTruthy();
-  return link!;
-}
-
-async function requestLink(page: Page, address: string) {
-  await page.getByLabel("Email address").fill(address);
-  await page.getByRole("button", { name: "Email me a sign-in link" }).click();
-  await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
-}
+import { E2E_ADMIN_EMAIL } from "./env";
+import { requestLink, signInLink } from "./helpers";
 
 test("a new trainer signs in by email link, stays in their own area and signs out", async ({
   page,
