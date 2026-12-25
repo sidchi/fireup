@@ -127,12 +127,34 @@ model TrainerProfile {
   userId       String    @unique
   businessName String
   specialty    Specialty
+  /// Shown to clients under the business name.
+  tagline      String?
+  /// "#rrggbb", checked on save to be readable with white text.
+  brandColor   String    @default("#c2410c")
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
-  user    User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  clients ClientProfile[]
-  invites Invite[]
+  user          User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clients       ClientProfile[]
+  invites       Invite[]
+  businessHours BusinessHours[]
+}
+
+/// One opening interval on one weekday, in the trainer's time zone (User.timeZone). Wall-clock
+/// minutes rather than instants, so "09:00" stays 09:00 across daylight saving changes.
+model BusinessHours {
+  id          String @id @default(cuid())
+  trainerId   String
+  /// ISO 8601: 1 is Monday, 7 is Sunday.
+  weekday     Int
+  /// Minutes after midnight, 0 to 1439.
+  startMinute Int
+  /// Minutes after midnight, after startMinute. 1440 means midnight at the end of the day.
+  endMinute   Int
+
+  trainer TrainerProfile @relation(fields: [trainerId], references: [id], onDelete: Cascade)
+
+  @@unique([trainerId, weekday, startMinute])
 }
 
 /// The relationship between one trainer and one client, and the boundary for everything that
