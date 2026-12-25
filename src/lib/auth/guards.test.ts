@@ -72,7 +72,7 @@ describe("withRole", () => {
   });
 });
 
-/** Fails when someone adds a page or API route and forgets to guard it. */
+/** Fails when someone adds a page, API route or server action and forgets to guard it. */
 describe("every route is guarded or explicitly public", () => {
   const PUBLIC = [
     "page.tsx",
@@ -85,7 +85,7 @@ describe("every route is guarded or explicitly public", () => {
   const appDir = fileURLToPath(new URL("../../app", import.meta.url));
   const routes = readdirSync(appDir, { recursive: true, encoding: "utf8" })
     .map((file) => file.split(path.sep).join("/"))
-    .filter((file) => /(^|\/)(page\.tsx|route\.ts)$/.test(file));
+    .filter((file) => /(^|\/)(page\.tsx|route\.ts|actions\.ts)$/.test(file));
 
   it.each(routes.filter((file) => !PUBLIC.includes(file)))("%s", (file) => {
     const source = readFileSync(path.join(appDir, file), "utf8");
