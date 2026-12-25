@@ -25,6 +25,10 @@ export default async function ClientPlansPage({ params }: { params: Promise<{ id
         <Link href="/trainer/clients" className="underline">
           Back to clients
         </Link>
+        {" · "}
+        <Link href={`/trainer/calendar?client=${client.id}`} className="underline">
+          Calendar for {client.user.name}
+        </Link>
       </p>
       <ul aria-label="Plans" className="mt-4 divide-y divide-neutral-200">
         {client.plans.map((plan) => (

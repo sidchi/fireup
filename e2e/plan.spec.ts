@@ -1,32 +1,12 @@
-import { randomUUID } from "node:crypto";
-
 import { expect, test } from "@playwright/test";
 
-import { latestMessage, signInNewTrainer } from "./helpers";
+import { acceptInvite, signInNewTrainer } from "./helpers";
 
 test("a trainer composes a session for a client and attaches a file", async ({ page, browser }) => {
-  const email = `client-${randomUUID()}@example.com`;
   await signInNewTrainer(page);
 
-  // A client, who accepts by email.
-  await page.goto("/trainer/clients");
-  await page.getByLabel("Client's name").fill("Asha (demo)");
-  await page.getByLabel("Email address").fill(email);
-  await page.getByRole("button", { name: "Create invite" }).click();
-  const link = await page.getByLabel("Invite link (shown only now)").inputValue();
-  const context = await browser.newContext();
-  const client = await context.newPage();
-  await client.goto(link);
-  await client.getByLabel(/by email/).check();
-  await client.getByRole("button", { name: "Send me a code" }).click();
-  const codeField = client.getByLabel(`Code sent to ${email}`);
-  await expect(codeField).toBeVisible();
-  await codeField.fill((await latestMessage(email)).text!.match(/\b\d{6}\b/)![0]);
-  await client.getByRole("button", { name: "Confirm" }).click();
-  await expect(client.getByRole("heading", { name: "You're in" })).toBeVisible();
-  await context.close();
+  await acceptInvite(page, browser, "Asha (demo)");
 
-  await page.reload();
   await page.getByRole("link", { name: "Plans for Asha (demo)" }).click();
   await page.getByLabel("Plan title").fill("Foundations");
   await page.getByRole("button", { name: "Create plan" }).click();
