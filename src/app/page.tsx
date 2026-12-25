@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { app } from "@/lib/app";
 
 const audiences = [
@@ -28,8 +30,16 @@ export default function HomePage() {
           </li>
         ))}
       </ul>
-      <p className="mt-10 text-sm text-neutral-500">
-        In development. Sign-in is not available yet.
+      <p className="mt-10">
+        <Link
+          href="/signin"
+          className="bg-brand inline-block rounded-lg px-4 py-2 font-semibold text-white"
+        >
+          Sign in
+        </Link>
+      </p>
+      <p className="mt-4 text-sm text-neutral-500">
+        In development: plans and messaging are not available yet.
       </p>
     </main>
   );
