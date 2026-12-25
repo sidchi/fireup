@@ -40,6 +40,7 @@ export default defineConfig({
       NEXTAUTH_SECRET: randomBytes(32).toString("hex"),
       EMAIL_OUTBOX_DIR: E2E_OUTBOX_DIR,
       ADMIN_EMAILS: E2E_ADMIN_EMAIL,
+      FILE_STORE_DIR: path.join(tmpdir(), "fireup-e2e-files"),
       // No calls to YouTube from tests.
       VIDEO_LOOKUP: "simulate",
     },

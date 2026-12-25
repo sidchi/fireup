@@ -90,6 +90,9 @@ export default async function ClientsPage() {
             <li key={client.id} className="py-2">
               <p className="font-medium">{client.name}</p>
               <p className="text-sm text-neutral-600">{client.timeZone}</p>
+              <Link href={`/trainer/clients/${client.id}`} className="text-sm underline">
+                Plans<span className="sr-only"> for {client.name}</span>
+              </Link>
               <ul className="text-sm">
                 {client.channels.map((channel) => (
                   <li key={channel.type} className="break-words">
