@@ -7,8 +7,8 @@ each client their workout or meal plan by email or WhatsApp at the right time, a
 in one place. Installable web app (PWA) for iPhone, Android and desktop. All data in this repository
 is synthetic.
 
-**Status:** early. The app scaffold, offline shell, data model and sign-in with roles are in place;
-trainer onboarding, plans and messaging are next. See the [roadmap](ROADMAP.md).
+**Status:** early. The app scaffold, offline shell, data model, sign-in with roles and trainer
+onboarding are in place; client invites, plans and messaging are next. See the [roadmap](ROADMAP.md).
 
 ## Quick start
 
@@ -58,6 +58,7 @@ docs/            design notes
 
 - [Data model](docs/data-model.md)
 - [Sign-in and access control](docs/auth.md)
+- [Trainer onboarding](docs/onboarding.md)
 - [Installable web app and offline behaviour](docs/pwa.md)
 
 ## Deploying
