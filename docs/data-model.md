@@ -12,6 +12,7 @@ erDiagram
   TrainerProfile ||--o{ ClientProfile : has
   TrainerProfile ||--o{ Invite : sends
   Invite |o--o| ClientProfile : creates
+  Invite ||--o{ InviteVerification : "is proven by"
   ClientProfile ||--o{ ConsentEvent : grants
   Channel ||--o{ ConsentEvent : "for"
   ClientProfile ||--o{ Plan : follows

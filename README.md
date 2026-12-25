@@ -7,8 +7,8 @@ each client their workout or meal plan by email or WhatsApp at the right time, a
 in one place. Installable web app (PWA) for iPhone, Android and desktop. All data in this repository
 is synthetic.
 
-**Status:** early. The app scaffold, offline shell, data model, sign-in with roles and trainer
-onboarding are in place; client invites, plans and messaging are next. See the [roadmap](ROADMAP.md).
+**Status:** early. The app scaffold, offline shell, data model, sign-in with roles, trainer
+onboarding and client invites are in place; plans and messaging are next. See the [roadmap](ROADMAP.md).
 
 ## Quick start
 
@@ -26,6 +26,9 @@ optional ones.
 
 To sign in, enter any address at `/signin` (seeded ones such as `tara.trainer@example.com` work),
 then open the link in the JSON file written to `.outbox/`. Nothing is emailed.
+
+To try an invite, sign in as a trainer, open **Clients and invites**, and open the link it shows in a
+private window. The one-time codes (email and simulated WhatsApp) land in `.outbox/` too.
 
 ## Commands
 
@@ -59,6 +62,7 @@ docs/            design notes
 - [Data model](docs/data-model.md)
 - [Sign-in and access control](docs/auth.md)
 - [Trainer onboarding](docs/onboarding.md)
+- [Client invites, verification and consent](docs/invites.md)
 - [Installable web app and offline behaviour](docs/pwa.md)
 
 ## Deploying
