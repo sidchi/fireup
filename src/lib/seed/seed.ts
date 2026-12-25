@@ -1,0 +1,130 @@
+import type { PrismaClient } from "@/generated/prisma/client";
+import type { UserRole } from "@/generated/prisma/enums";
+import { recordConsent } from "@/lib/consent";
+
+import { SEED_CLIENTS, SEED_TRAINERS } from "./data";
+
+export const SEED_POLICY_VERSION = "demo-1";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Seeding creates sign-in-able demo accounts, so it refuses to run on a production deploy. */
+export function assertSeedAllowed(env: Record<string, string | undefined>): void {
+  if (env.VERCEL_ENV === "production" || env.NODE_ENV === "production") {
+    throw new Error("Refusing to seed demo accounts in production.");
+  }
+}
+
+/**
+ * Creates the synthetic trainers, their clients and one upcoming session each. Safe to re-run:
+ * rows are matched on their natural keys and existing ones are left as they are.
+ */
+export async function seed(prisma: PrismaClient, now: Date = new Date()): Promise<void> {
+  for (const client of SEED_CLIENTS) {
+    const user = await upsertUser(prisma, client, "CLIENT");
+    for (const [type, address] of [
+      ["EMAIL", client.email],
+      ["WHATSAPP", client.phone],
+    ] as const) {
+      await prisma.channel.upsert({
+        where: { userId_type: { userId: user.id, type } },
+        create: { userId: user.id, type, address, verifiedAt: now },
+        update: {},
+      });
+    }
+  }
+
+  for (const trainer of SEED_TRAINERS) {
+    const user = await upsertUser(prisma, trainer, "TRAINER");
+    const profile = await prisma.trainerProfile.upsert({
+      where: { userId: user.id },
+      create: {
+        userId: user.id,
+        businessName: trainer.businessName,
+        specialty: trainer.specialty,
+      },
+      update: {},
+    });
+    for (const email of trainer.clients) {
+      await seedRelationship(prisma, profile.id, email, trainer.specialty, now);
+    }
+  }
+}
+
+function upsertUser(
+  prisma: PrismaClient,
+  person: { name: string; email: string; timeZone: string },
+  role: UserRole,
+) {
+  return prisma.user.upsert({
+    where: { email: person.email },
+    create: { email: person.email, name: person.name, timeZone: person.timeZone, role },
+    update: {},
+  });
+}
+
+async function seedRelationship(
+  prisma: PrismaClient,
+  trainerId: string,
+  email: string,
+  specialty: "TRAINER" | "DIETITIAN",
+  now: Date,
+) {
+  const user = await prisma.user.findUniqueOrThrow({
+    where: { email },
+    include: { channels: true },
+  });
+  const client = await prisma.clientProfile.upsert({
+    where: { trainerId_userId: { trainerId, userId: user.id } },
+    create: { trainerId, userId: user.id },
+    update: {},
+    include: { plans: true, consentEvents: true },
+  });
+
+  for (const channel of user.channels) {
+    if (client.consentEvents.some((event) => event.channelId === channel.id)) continue;
+    await recordConsent(prisma, {
+      clientProfileId: client.id,
+      channelId: channel.id,
+      action: "GRANTED",
+      source: "INVITE_ACCEPTANCE",
+      policyVersion: SEED_POLICY_VERSION,
+      at: now,
+    });
+  }
+
+  if (client.plans.length > 0) return;
+  const startsAt = new Date(now.getTime() + DAY_MS);
+  const content =
+    specialty === "TRAINER"
+      ? {
+          plan: "Foundations (demo)",
+          session: "Full body A",
+          items: [
+            { kind: "EXERCISE" as const, title: "Goblet squat", details: "3 sets of 10" },
+            { kind: "EXERCISE" as const, title: "Incline push-up", details: "3 sets of 8" },
+          ],
+        }
+      : {
+          plan: "Everyday eating (demo)",
+          session: "Breakfast ideas",
+          items: [
+            { kind: "FOOD" as const, title: "Vegetable poha", details: "1 bowl" },
+            { kind: "NOTE" as const, title: "Water with breakfast" },
+          ],
+        };
+
+  await prisma.plan.create({
+    data: {
+      clientProfileId: client.id,
+      title: content.plan,
+      sessions: {
+        create: {
+          title: content.session,
+          startsAt,
+          items: { create: content.items.map((item, position) => ({ ...item, position })) },
+        },
+      },
+    },
+  });
+}
