@@ -61,8 +61,8 @@ code that enqueues messages has to check it (roadmap item 9).
 | A trainer's `User` | Their clients' profiles and everything under them     | The clients' own accounts      |
 | A `Session`        | Its items and attachment rows                         | Messages and replies, unlinked |
 
-Stored files are not rows: the code that deletes attachments must also delete the blobs (items 7
-and 19).
+Stored files are not rows. Deleting a file, session or plan in the [plan builder](plans.md) removes
+the blobs too; account deletion (item 19) must do the same.
 
 ## SQLite and Postgres
 

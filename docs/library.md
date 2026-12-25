@@ -19,8 +19,8 @@ refuses a template that borrows from another trainer, whatever the application d
 ## Templates are live, sessions are snapshots
 
 A template item points at the library entry, so fixing a typo or swapping a video updates every
-template. A `SessionItem` is a copy: what a client was sent never changes afterwards. The plan
-builder (roadmap item 7) does that copy.
+template. A `SessionItem` is a copy: what a client was sent never changes afterwards. The
+[plan builder](plans.md) does that copy.
 
 An entry that a template uses cannot be deleted. The foreign key is `NO ACTION` rather than
 `RESTRICT`, so deleting a trainer's account still removes everything in one statement. Postgres

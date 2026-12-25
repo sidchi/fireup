@@ -8,7 +8,8 @@ in one place. Installable web app (PWA) for iPhone, Android and desktop. All dat
 is synthetic.
 
 **Status:** early. The app scaffold, offline shell, data model, sign-in with roles, trainer
-onboarding, client invites and the content library are in place; plans and messaging are next. See the [roadmap](ROADMAP.md).
+onboarding, client invites, the content library and the plan builder are in place; scheduling and
+messaging are next. See the [roadmap](ROADMAP.md).
 
 ## Quick start
 
@@ -26,6 +27,9 @@ optional ones.
 
 To sign in, enter any address at `/signin` (seeded ones such as `tara.trainer@example.com` work),
 then open the link in the JSON file written to `.outbox/`. Nothing is emailed.
+
+Uploaded files are kept in `.uploads/`. To compose a session, open a client's **Plans** from the
+clients page.
 
 To try an invite, sign in as a trainer, open **Clients and invites**, and open the link it shows in a
 private window. The one-time codes (email and simulated WhatsApp) land in `.outbox/` too.
@@ -64,6 +68,7 @@ docs/            design notes
 - [Trainer onboarding](docs/onboarding.md)
 - [Client invites, verification and consent](docs/invites.md)
 - [Content library](docs/library.md)
+- [Plan builder and attachments](docs/plans.md)
 - [Installable web app and offline behaviour](docs/pwa.md)
 
 ## Deploying
@@ -71,7 +76,8 @@ docs/            design notes
 `vercel.json` is ready: import the repository in Vercel and set `NEXT_PUBLIC_APP_URL` to the
 deployed origin and `DATABASE_URL` to a Postgres database (for Neon, the pooled URL, plus
 `DIRECT_URL` with the direct one). Sign-in also needs `NEXTAUTH_URL`, `NEXTAUTH_SECRET`,
-`RESEND_API_KEY` and `EMAIL_FROM` (Google is optional). The Vercel build applies pending
+`RESEND_API_KEY` and `EMAIL_FROM` (Google is optional). For attachments, connect a **private**
+Vercel Blob store to the project. The Vercel build applies pending
 migrations, so give preview deployments their own database or Neon branch.
 
 ## License
