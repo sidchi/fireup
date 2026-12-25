@@ -46,6 +46,11 @@ export default async function TrainerHomePage() {
         </Link>
       </p>
       <p className="mt-4">
+        <Link href="/trainer/library" className="underline">
+          Content library
+        </Link>
+      </p>
+      <p className="mt-4">
         <Link href="/trainer/clients" className="underline">
           Clients and invites
         </Link>
