@@ -185,6 +185,8 @@ model ClientProfile {
 model Invite {
   id              String    @id @default(cuid())
   trainerId       String
+  /// What the trainer calls this person; only a label until they accept.
+  name            String?
   /// SHA-256 of the token in the invite link. The token itself is never stored.
   tokenHash       String    @unique
   email           String?
@@ -193,12 +195,39 @@ model Invite {
   acceptedAt      DateTime?
   revokedAt       DateTime?
   clientProfileId String?   @unique
+  /// The attempt to accept that is in progress. It changes every time details are submitted, so
+  /// codes from one attempt can never complete another.
+  claimId         String?
+  claimName       String?
+  claimTimeZone   String?
   createdAt       DateTime  @default(now())
 
-  trainer       TrainerProfile @relation(fields: [trainerId], references: [id], onDelete: Cascade)
-  clientProfile ClientProfile? @relation(fields: [clientProfileId], references: [id], onDelete: Cascade)
+  trainer       TrainerProfile       @relation(fields: [trainerId], references: [id], onDelete: Cascade)
+  clientProfile ClientProfile?       @relation(fields: [clientProfileId], references: [id], onDelete: Cascade)
+  verifications InviteVerification[]
 
   @@index([trainerId, createdAt])
+}
+
+/// An address someone is proving they control while accepting an invite. Deleted once the invite
+/// is accepted or revoked.
+model InviteVerification {
+  id         String      @id @default(cuid())
+  inviteId   String
+  type       ChannelType
+  address    String
+  /// Whether they ticked the consent box for this channel.
+  consented  Boolean
+  /// Keyed hash of the one-time code.
+  codeHash   String
+  expiresAt  DateTime
+  /// Guesses made at this code.
+  attempts   Int         @default(0)
+  verifiedAt DateTime?
+
+  invite Invite @relation(fields: [inviteId], references: [id], onDelete: Cascade)
+
+  @@unique([inviteId, type])
 }
 
 /// An address a person can be reached on. Belongs to the person, not to a trainer.
