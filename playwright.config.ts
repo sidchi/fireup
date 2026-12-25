@@ -40,6 +40,8 @@ export default defineConfig({
       NEXTAUTH_SECRET: randomBytes(32).toString("hex"),
       EMAIL_OUTBOX_DIR: E2E_OUTBOX_DIR,
       ADMIN_EMAILS: E2E_ADMIN_EMAIL,
+      // No calls to YouTube from tests.
+      VIDEO_LOOKUP: "simulate",
     },
   },
 });

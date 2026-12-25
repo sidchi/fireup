@@ -92,6 +92,6 @@ describe("every route is guarded or explicitly public", () => {
 
   it.each(routes.filter((file) => !PUBLIC.includes(file)))("%s", (file) => {
     const source = readFileSync(path.join(appDir, file), "utf8");
-    expect(source).toMatch(/\b(requireRole|withRole|getCurrentUser)\(/);
+    expect(source).toMatch(/\b(requireRole|requireTrainerProfile|withRole|getCurrentUser)\(/);
   });
 });
