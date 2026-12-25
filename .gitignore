@@ -1,0 +1,17 @@
+/node_modules
+/.next/
+/out/
+/coverage/
+/e2e/.results/
+/e2e/.report/
+
+# env files: only the documented template is committed
+.env*
+!.env.example
+
+*.tsbuildinfo
+next-env.d.ts
+.vercel
+.DS_Store
+*.pem
+npm-debug.log*

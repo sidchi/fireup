@@ -1,0 +1,7 @@
+.next
+coverage
+node_modules
+package-lock.json
+next-env.d.ts
+e2e/.results
+e2e/.report
