@@ -72,7 +72,7 @@ export type Parsed<T> = { ok: true; value: T } | { ok: false; errors: FormErrors
 type Cleaned = Record<string, string | number | null>;
 
 /** Trims, turns blank optional fields into null and checks each field against its spec. */
-function parseFields(specs: FieldSpec[], values: FormValues): Parsed<Cleaned> {
+export function parseFields(specs: FieldSpec[], values: FormValues): Parsed<Cleaned> {
   const errors: FormErrors = {};
   const value: Cleaned = {};
   for (const spec of specs) {
