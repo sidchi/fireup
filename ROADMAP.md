@@ -7,7 +7,7 @@ Platform for trainers and dietitians to plan sessions and communicate with clien
 - [x] 3. Auth and roles: NextAuth (email magic link, Google), role-based route and API guards, admin bootstrap, tests
 - [x] 4. Trainer onboarding: registration, profile (specialty: trainer/dietitian), time zone, branding, business hours
 - [x] 5. Client invites: invite by email/WhatsApp link, expiry and revocation, client accepts, adds email and WhatsApp number, OTP verification, consent capture per channel
-- [ ] 6. Content library: exercises (name, sets/reps, notes, YouTube link with validation and preview), food items (macros, notes), reusable templates
+- [x] 6. Content library: exercises (name, sets/reps, notes, YouTube link with validation and preview), food items (macros, notes), reusable templates
 - [ ] 7. Plan builder: compose a session plan from library items, upload files (PDF/images) to Vercel Blob with size/type limits and per-client access
 - [ ] 8. Scheduling: recurring and one-off session schedule per client, time zones and DST, calendar view, skip/reschedule
 - [ ] 9. Messaging core: provider-agnostic channel interface, message queue with idempotency keys, retries with backoff, dead-letter, delivery status, local simulator providers
