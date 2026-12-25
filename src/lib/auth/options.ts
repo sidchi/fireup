@@ -18,7 +18,7 @@ type Env = Record<string, string | undefined>;
  * the other cannot read. A fixed, public value keeps local sign-in working with no setup.
  * Production gets no fallback: NextAuth refuses to run without a real secret.
  */
-function authSecret(env: Env): string | undefined {
+export function authSecret(env: Env): string | undefined {
   if (env.NEXTAUTH_SECRET) return env.NEXTAUTH_SECRET;
   return env.NODE_ENV === "production" ? undefined : "fireup-development-only-not-secret";
 }

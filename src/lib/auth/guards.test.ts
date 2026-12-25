@@ -81,6 +81,9 @@ describe("every route is guarded or explicitly public", () => {
     "signin/check-email/page.tsx",
     "api/health/route.ts",
     "api/auth/[...nextauth]/route.ts",
+    // Invitees have no account yet; the link token is checked instead.
+    "invite/[token]/page.tsx",
+    "invite/[token]/actions.ts",
   ];
   const appDir = fileURLToPath(new URL("../../app", import.meta.url));
   const routes = readdirSync(appDir, { recursive: true, encoding: "utf8" })

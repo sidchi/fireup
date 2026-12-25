@@ -1,4 +1,4 @@
-import type { PrismaClient } from "@/generated/prisma/client";
+import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import type { ConsentAction, ConsentSource } from "@/generated/prisma/enums";
 
 export type ConsentTarget = {
@@ -19,7 +19,7 @@ export type SendBlockReason = "UNVERIFIED" | "OPTED_OUT" | "NO_CONSENT";
  * Appends a consent event. The person is taken from the channel, and the database rejects a
  * client profile that belongs to anyone else (composite foreign keys).
  */
-export async function recordConsent(prisma: PrismaClient, record: ConsentRecord) {
+export async function recordConsent(prisma: Prisma.TransactionClient, record: ConsentRecord) {
   const { userId } = await prisma.channel.findUniqueOrThrow({
     where: { id: record.channelId },
     select: { userId: true },
