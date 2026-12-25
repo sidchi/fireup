@@ -1,16 +1,14 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 
-import { requireRole } from "@/lib/auth/server";
 import { getPrisma } from "@/lib/db";
 import { inviteEmail, inviteText, whatsAppShareUrl } from "@/lib/invite/delivery";
 import { parseInviteForm } from "@/lib/invite/forms";
 import { createInvite, revokeInvite } from "@/lib/invite/invites";
 import { createMailer } from "@/lib/mail/create";
 import { appOrigin } from "@/lib/origin";
-import { findTrainerProfile } from "@/lib/trainer/profile";
+import { requireTrainerProfile } from "@/lib/trainer/require-profile";
 import { formValues, type FormErrors, type FormValues } from "@/lib/trainer/profile-form";
 
 export type InviteFormState = {
@@ -26,18 +24,11 @@ export type InviteFormState = {
   };
 };
 
-async function requireTrainer() {
-  const user = await requireRole("/trainer/clients", "TRAINER");
-  const profile = await findTrainerProfile(getPrisma(), user.id);
-  if (!profile) redirect("/trainer/onboarding");
-  return profile;
-}
-
 export async function inviteClient(
   _previous: InviteFormState,
   data: FormData,
 ): Promise<InviteFormState> {
-  const profile = await requireTrainer();
+  const profile = await requireTrainerProfile("/trainer/clients");
   const values = formValues(data);
   const parsed = parseInviteForm(values);
   if (!parsed.ok) return { values, errors: parsed.errors };
@@ -69,7 +60,7 @@ export async function inviteClient(
 }
 
 export async function revokeClientInvite(data: FormData): Promise<void> {
-  const profile = await requireTrainer();
+  const profile = await requireTrainerProfile("/trainer/clients");
   const inviteId = data.get("inviteId");
   if (typeof inviteId !== "string") return;
   await revokeInvite(getPrisma(), profile.id, inviteId);
