@@ -3,6 +3,7 @@ import type { PrismaClient } from "@/generated/prisma/client";
 
 import type { TemplateItemInput } from "./forms";
 import { LIBRARY_LIMITS } from "./limits";
+import { swapPositions } from "./positions";
 
 export function listTemplates(prisma: PrismaClient, trainerId: string) {
   return prisma.template.findMany({
@@ -123,11 +124,10 @@ export async function moveTemplateItem(
       orderBy: { position: up ? "desc" : "asc" },
     });
     if (!other) return;
-    // Positions are unique and checked per statement, so step through an unused one.
-    const place = (id: string, position: number) =>
-      tx.templateItem.update({ where: { id }, data: { position } });
-    await place(item.id, -1);
-    await place(other.id, item.position);
-    await place(item.id, other.position);
+    await swapPositions(
+      (id, position) => tx.templateItem.update({ where: { id }, data: { position } }),
+      item,
+      other,
+    );
   });
 }
