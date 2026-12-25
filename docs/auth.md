@@ -1,8 +1,8 @@
 # Sign-in and access control
 
 NextAuth 4 with two ways in: a single-use email link, and Google when it is configured. No
-passwords. Clients will normally arrive through invite links (roadmap item 5); once their user
-exists, the same sign-in finds it by email.
+passwords. Clients arrive through [invite links](invites.md); once their user exists, the same
+sign-in finds it by email.
 
 ```mermaid
 sequenceDiagram
