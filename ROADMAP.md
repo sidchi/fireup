@@ -9,7 +9,7 @@ Platform for trainers and dietitians to plan sessions and communicate with clien
 - [x] 5. Client invites: invite by email/WhatsApp link, expiry and revocation, client accepts, adds email and WhatsApp number, OTP verification, consent capture per channel
 - [x] 6. Content library: exercises (name, sets/reps, notes, YouTube link with validation and preview), food items (macros, notes), reusable templates
 - [x] 7. Plan builder: compose a session plan from library items, upload files (PDF/images) to Vercel Blob with size/type limits and per-client access
-- [ ] 8. Scheduling: recurring and one-off session schedule per client, time zones and DST, calendar view, skip/reschedule
+- [x] 8. Scheduling: recurring and one-off session schedule per client, time zones and DST, calendar view, skip/reschedule
 - [ ] 9. Messaging core: provider-agnostic channel interface, message queue with idempotency keys, retries with backoff, dead-letter, delivery status, local simulator providers
 - [ ] 10. Email channel: Resend adapter, plan rendering (HTML + text), unsubscribe, bounce handling
 - [ ] 11. WhatsApp channel: Cloud API adapter, template messages and 24-hour window handling, media attachments, delivery receipts via webhook
