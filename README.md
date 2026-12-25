@@ -8,7 +8,7 @@ in one place. Installable web app (PWA) for iPhone, Android and desktop. All dat
 is synthetic.
 
 **Status:** early. The app scaffold, offline shell, data model, sign-in with roles, trainer
-onboarding and client invites are in place; plans and messaging are next. See the [roadmap](ROADMAP.md).
+onboarding, client invites and the content library are in place; plans and messaging are next. See the [roadmap](ROADMAP.md).
 
 ## Quick start
 
@@ -63,6 +63,7 @@ docs/            design notes
 - [Sign-in and access control](docs/auth.md)
 - [Trainer onboarding](docs/onboarding.md)
 - [Client invites, verification and consent](docs/invites.md)
+- [Content library](docs/library.md)
 - [Installable web app and offline behaviour](docs/pwa.md)
 
 ## Deploying
