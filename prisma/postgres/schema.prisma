@@ -144,6 +144,9 @@ model TrainerProfile {
   clients       ClientProfile[]
   invites       Invite[]
   businessHours BusinessHours[]
+  exercises     Exercise[]
+  foods         Food[]
+  templates     Template[]
 }
 
 /// One opening interval on one weekday, in the trainer's time zone (User.timeZone). Wall-clock
@@ -277,6 +280,96 @@ model ConsentEvent {
   channel       Channel       @relation(fields: [channelId, userId], references: [id, userId], onDelete: Cascade)
 
   @@index([clientProfileId, channelId, createdAt])
+}
+
+/// A trainer's reusable exercise. Library rows are private to their trainer.
+model Exercise {
+  id          String   @id @default(cuid())
+  trainerId   String
+  name        String
+  sets        Int?
+  /// Free text: "8-10", "30 seconds", "to failure".
+  reps        String?
+  notes       String?
+  /// The 11-character YouTube id, never the pasted URL: links are rebuilt from it.
+  videoId     String?
+  /// From YouTube's oEmbed. Null if it could not be reached when the link was saved.
+  videoTitle  String?
+  videoAuthor String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  trainer       TrainerProfile @relation(fields: [trainerId], references: [id], onDelete: Cascade)
+  templateItems TemplateItem[]
+
+  /// Target of the composite foreign key that keeps templates within one trainer.
+  @@unique([id, trainerId])
+  @@index([trainerId, name])
+}
+
+/// A trainer's reusable food item. Macros are per serving and all optional.
+model Food {
+  id        String   @id @default(cuid())
+  trainerId String
+  name      String
+  /// What the macros refer to, e.g. "1 bowl (200 g)".
+  serving   String
+  calories  Int?
+  proteinG  Float?
+  carbsG    Float?
+  fatG      Float?
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  trainer       TrainerProfile @relation(fields: [trainerId], references: [id], onDelete: Cascade)
+  templateItems TemplateItem[]
+
+  @@unique([id, trainerId])
+  @@index([trainerId, name])
+}
+
+/// A named, ordered list of library items and notes, to start a session from.
+model Template {
+  id        String   @id @default(cuid())
+  trainerId String
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  trainer TrainerProfile @relation(fields: [trainerId], references: [id], onDelete: Cascade)
+  items   TemplateItem[]
+
+  @@unique([id, trainerId])
+  @@index([trainerId, name])
+}
+
+/// Points at the live library entry, unlike SessionItem, which is a snapshot: a template
+/// should pick up corrections, something already sent must not. Exactly one of exerciseId,
+/// foodId or note is set, matching `kind`.
+model TemplateItem {
+  id         String          @id @default(cuid())
+  templateId String
+  trainerId  String
+  position   Int
+  kind       SessionItemKind
+  exerciseId String?
+  foodId     String?
+  /// The text of a NOTE item.
+  note       String?
+  /// Extra instruction for this use of an exercise or food, e.g. "2 bowls".
+  details    String?
+
+  template Template  @relation(fields: [templateId, trainerId], references: [id, trainerId], onDelete: Cascade)
+  /// NoAction rather than Restrict: an entry in use cannot be deleted, yet deleting a whole
+  /// trainer (which removes the templates too) still works. On Postgres that also needs the
+  /// constraint deferred, which the migration does by hand.
+  exercise Exercise? @relation(fields: [exerciseId, trainerId], references: [id, trainerId], onDelete: NoAction, onUpdate: NoAction)
+  food     Food?     @relation(fields: [foodId, trainerId], references: [id, trainerId], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([templateId, position])
+  @@index([exerciseId])
+  @@index([foodId])
 }
 
 /// A programme of sessions for one client.
