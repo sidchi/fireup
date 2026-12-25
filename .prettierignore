@@ -8,3 +8,5 @@ e2e/.report
 src/generated
 prisma/migrations
 prisma/postgres
+.outbox
+e2e/.outbox

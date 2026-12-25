@@ -20,3 +20,7 @@ npm-debug.log*
 /src/generated/
 *.db
 *.db-journal
+
+# dev email outbox and e2e database
+/.outbox/
+/e2e/.outbox/

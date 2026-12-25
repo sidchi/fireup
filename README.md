@@ -7,8 +7,8 @@ each client their workout or meal plan by email or WhatsApp at the right time, a
 in one place. Installable web app (PWA) for iPhone, Android and desktop. All data in this repository
 is synthetic.
 
-**Status:** early. The app scaffold, offline shell and data model are in place; accounts, plans and
-messaging are next. See the [roadmap](ROADMAP.md).
+**Status:** early. The app scaffold, offline shell, data model and sign-in with roles are in place;
+trainer onboarding, plans and messaging are next. See the [roadmap](ROADMAP.md).
 
 ## Quick start
 
@@ -23,6 +23,9 @@ npm run dev        # http://localhost:3000
 
 No environment variables are required locally. [`.env.example`](.env.example) documents the
 optional ones.
+
+To sign in, enter any address at `/signin` (seeded ones such as `tara.trainer@example.com` work),
+then open the link in the JSON file written to `.outbox/`. Nothing is emailed.
 
 ## Commands
 
@@ -54,14 +57,16 @@ docs/            design notes
 ## Design notes
 
 - [Data model](docs/data-model.md)
+- [Sign-in and access control](docs/auth.md)
 - [Installable web app and offline behaviour](docs/pwa.md)
 
 ## Deploying
 
 `vercel.json` is ready: import the repository in Vercel and set `NEXT_PUBLIC_APP_URL` to the
 deployed origin and `DATABASE_URL` to a Postgres database (for Neon, the pooled URL, plus
-`DIRECT_URL` with the direct one). The Vercel build applies pending migrations, so give preview
-deployments their own database or Neon branch.
+`DIRECT_URL` with the direct one). Sign-in also needs `NEXTAUTH_URL`, `NEXTAUTH_SECRET`,
+`RESEND_API_KEY` and `EMAIL_FROM` (Google is optional). The Vercel build applies pending
+migrations, so give preview deployments their own database or Neon branch.
 
 ## License
 
