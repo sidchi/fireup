@@ -10,3 +10,4 @@ prisma/migrations
 prisma/postgres
 .outbox
 e2e/.outbox
+.uploads

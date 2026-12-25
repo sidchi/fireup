@@ -24,3 +24,6 @@ npm-debug.log*
 # dev email outbox and e2e database
 /.outbox/
 /e2e/.outbox/
+
+# files uploaded in development
+/.uploads/
