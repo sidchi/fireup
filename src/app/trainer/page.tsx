@@ -1,15 +1,51 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { redirect } from "next/navigation";
 
 import { AreaShell } from "@/components/area-shell";
 import { requireRole } from "@/lib/auth/server";
+import { getPrisma } from "@/lib/db";
+import { describeHours } from "@/lib/trainer/business-hours";
+import { findTrainerProfile } from "@/lib/trainer/profile";
+import { SPECIALTY_LABELS } from "@/lib/trainer/profile-form";
 
 export const metadata: Metadata = { title: "Trainer home" };
 
 export default async function TrainerHomePage() {
   const user = await requireRole("/trainer", "TRAINER");
+  const profile = await findTrainerProfile(getPrisma(), user.id);
+  if (!profile) redirect("/trainer/onboarding");
+
   return (
     <AreaShell title="Trainer home" userName={user.name}>
-      <p>Your profile, clients and plans will appear here.</p>
+      <section
+        aria-label="Your profile"
+        className="rounded-xl p-4 text-white"
+        style={{ backgroundColor: profile.brandColor }}
+      >
+        <h2 className="text-xl font-semibold">{profile.businessName}</h2>
+        {profile.tagline && <p>{profile.tagline}</p>}
+        <p className="mt-2 text-sm">
+          {SPECIALTY_LABELS[profile.specialty]} · {profile.user.timeZone}
+        </p>
+      </section>
+
+      <h2 className="mt-6 font-semibold">Business hours</h2>
+      <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+        {describeHours(profile.businessHours).map(({ day, text }) => (
+          <div key={day} className="contents">
+            <dt className="font-medium">{day}</dt>
+            <dd>{text}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <p className="mt-6">
+        <Link href="/trainer/settings" className="underline">
+          Edit profile
+        </Link>
+      </p>
+      <p className="mt-4">Your clients and plans will appear here.</p>
     </AreaShell>
   );
 }
