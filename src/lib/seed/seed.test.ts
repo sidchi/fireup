@@ -25,6 +25,7 @@ describe("seed", () => {
       consent: await db.prisma.consentEvent.count(),
       sessions: await db.prisma.session.count(),
       items: await db.prisma.sessionItem.count(),
+      templateItems: await db.prisma.templateItem.count(),
     };
   }
 
@@ -41,6 +42,7 @@ describe("seed", () => {
       consent: 8,
       sessions: 4,
       items: 8,
+      templateItems: 2,
     });
 
     const clients = await db.prisma.clientProfile.findMany({

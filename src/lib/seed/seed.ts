@@ -52,10 +52,47 @@ export async function seed(prisma: PrismaClient, now: Date = new Date()): Promis
       },
       update: {},
     });
+    await seedLibrary(prisma, profile.id, trainer.specialty);
     for (const email of trainer.clients) {
       await seedRelationship(prisma, profile.id, email, trainer.specialty, now);
     }
   }
+}
+
+/** A starter library and template, only for a trainer who has none. No video links: a made-up
+ * id could point at anyone's video. */
+async function seedLibrary(
+  prisma: PrismaClient,
+  trainerId: string,
+  specialty: "TRAINER" | "DIETITIAN",
+) {
+  if ((await prisma.template.count({ where: { trainerId } })) > 0) return;
+  await prisma.$transaction(async (tx) => {
+    const entry =
+      specialty === "TRAINER"
+        ? {
+            exerciseId: (
+              await tx.exercise.create({
+                data: { trainerId, name: "Goblet squat", sets: 3, reps: "10" },
+              })
+            ).id,
+            kind: "EXERCISE" as const,
+          }
+        : {
+            foodId: (
+              await tx.food.create({
+                data: { trainerId, name: "Vegetable poha", serving: "1 bowl", calories: 250 },
+              })
+            ).id,
+            kind: "FOOD" as const,
+          };
+    const template = await tx.template.create({
+      data: { trainerId, name: "Starter (demo)" },
+    });
+    await tx.templateItem.create({
+      data: { ...entry, templateId: template.id, trainerId, position: 0 },
+    });
+  });
 }
 
 function upsertUser(
