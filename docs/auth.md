@@ -21,17 +21,18 @@ sequenceDiagram
 
 ## Guards
 
-| Where        | Use                               | Signed out   | Wrong role |
-| ------------ | --------------------------------- | ------------ | ---------- |
-| Page         | `requireRole("/path", "TRAINER")` | to `/signin` | 404        |
-| API route    | `withRole(["TRAINER"], handler)`  | 401          | 403        |
-| Role-neutral | `getCurrentUser()`                | `null`       |            |
+| Where         | Use                               | Signed out   | Wrong role |
+| ------------- | --------------------------------- | ------------ | ---------- |
+| Page          | `requireRole("/path", "TRAINER")` | to `/signin` | 404        |
+| API route     | `withRole(["TRAINER"], handler)`  | 401          | 403        |
+| Server action | `requireRole` inside the action   | to `/signin` | 404        |
+| Role-neutral  | `getCurrentUser()`                | `null`       |            |
 
 - **The role is read from the database on every request.** The cookie only says who the person is,
   so demoting or deleting an account takes effect on the next request, at the cost of one indexed
   query.
 - **No middleware.** The check sits next to the data it protects, in each page and route. A test
-  (`guards.test.ts`) fails if a new page or route is neither guarded nor listed as public.
+  (`guards.test.ts`) fails if a new page, route or action file is neither guarded nor listed as public.
 - **Roles do not inherit.** An admin cannot open trainer or client areas: running the service is not
   a reason to read health data.
 - **State-changing API calls must be same-origin.** `withRole` checks `Origin` on top of the

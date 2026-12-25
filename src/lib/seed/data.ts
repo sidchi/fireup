@@ -18,6 +18,8 @@ export type SeedTrainer = {
   timeZone: string;
   businessName: string;
   specialty: Specialty;
+  tagline: string;
+  brandColor: string;
   /** Emails of this trainer's clients. A client may appear under more than one trainer. */
   clients: string[];
 };
@@ -50,6 +52,8 @@ export const SEED_TRAINERS: SeedTrainer[] = [
     timeZone: "Asia/Kolkata",
     businessName: "Tara Strength (demo)",
     specialty: "TRAINER",
+    tagline: "Strength training at home",
+    brandColor: "#c2410c",
     clients: ["asha.demo@example.com", "ben.sample@example.com"],
   },
   {
@@ -58,6 +62,8 @@ export const SEED_TRAINERS: SeedTrainer[] = [
     timeZone: "Europe/London",
     businessName: "Dev Nutrition (demo)",
     specialty: "DIETITIAN",
+    tagline: "Everyday food, no fads",
+    brandColor: "#0f766e",
     clients: ["asha.demo@example.com", "chen.example@example.com"],
   },
 ];

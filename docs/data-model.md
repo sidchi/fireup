@@ -5,6 +5,7 @@
 ```mermaid
 erDiagram
   User ||--o| TrainerProfile : "is a trainer"
+  TrainerProfile ||--o{ BusinessHours : "opens"
   User ||--o{ ClientProfile : "is a client"
   User ||--o{ Channel : "reachable on"
   User ||--o{ Account : "signs in with"

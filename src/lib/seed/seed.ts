@@ -7,6 +7,8 @@ import { SEED_CLIENTS, SEED_TRAINERS } from "./data";
 export const SEED_POLICY_VERSION = "demo-1";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** 07:00 to 19:00. */
+const SEED_HOURS = { startMinute: 7 * 60, endMinute: 19 * 60 };
 
 /** Seeding creates sign-in-able demo accounts, so it refuses to run on a production deploy. */
 export function assertSeedAllowed(env: Record<string, string | undefined>): void {
@@ -42,6 +44,11 @@ export async function seed(prisma: PrismaClient, now: Date = new Date()): Promis
         userId: user.id,
         businessName: trainer.businessName,
         specialty: trainer.specialty,
+        tagline: trainer.tagline,
+        brandColor: trainer.brandColor,
+        businessHours: {
+          create: [1, 2, 3, 4, 5].map((weekday) => ({ weekday, ...SEED_HOURS })),
+        },
       },
       update: {},
     });
