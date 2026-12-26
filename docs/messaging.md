@@ -11,8 +11,8 @@ Every message to a client goes through one queue: the `Message` table. There is 
 | `simulator.ts` | Local providers that write JSON files                             |
 | `status.ts`    | Delivery reports from provider webhooks                           |
 
-Nothing calls the worker yet. The email and WhatsApp adapters are roadmap items 10 and 11, and
-the cron dispatcher that queues due sessions and runs the worker is item 14.
+Nothing calls the worker yet. The [email channel](email.md) is in place, the WhatsApp adapter is
+roadmap item 11, and the cron dispatcher that queues due sessions and runs the worker is item 14.
 
 ## States
 

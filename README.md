@@ -8,8 +8,8 @@ in one place. Installable web app (PWA) for iPhone, Android and desktop. All dat
 is synthetic.
 
 **Status:** early. The app scaffold, offline shell, data model, sign-in with roles, trainer
-onboarding, client invites, the content library, the plan builder, scheduling and the message queue
-are in place; the email and WhatsApp channels are next. See the [roadmap](ROADMAP.md).
+onboarding, client invites, the content library, the plan builder, scheduling, the message queue
+and the email channel are in place; WhatsApp is next. See the [roadmap](ROADMAP.md).
 
 ## Quick start
 
@@ -71,6 +71,7 @@ docs/            design notes
 - [Plan builder and attachments](docs/plans.md)
 - [Scheduling, time zones and the calendar](docs/scheduling.md)
 - [Messaging core: queue, retries and delivery status](docs/messaging.md)
+- [Email channel: rendering, unsubscribe and bounces](docs/email.md)
 - [Installable web app and offline behaviour](docs/pwa.md)
 
 ## Deploying
@@ -78,7 +79,8 @@ docs/            design notes
 `vercel.json` is ready: import the repository in Vercel and set `NEXT_PUBLIC_APP_URL` to the
 deployed origin and `DATABASE_URL` to a Postgres database (for Neon, the pooled URL, plus
 `DIRECT_URL` with the direct one). Sign-in also needs `NEXTAUTH_URL`, `NEXTAUTH_SECRET`,
-`RESEND_API_KEY` and `EMAIL_FROM` (Google is optional). For attachments, connect a **private**
+`RESEND_API_KEY` and `EMAIL_FROM` (Google is optional). For bounce handling, add
+`RESEND_WEBHOOK_SECRET` ([email setup](docs/email.md#bounces-and-complaints)). For attachments, connect a **private**
 Vercel Blob store to the project. The Vercel build applies pending
 migrations, so give preview deployments their own database or Neon branch.
 
