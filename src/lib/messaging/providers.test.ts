@@ -48,6 +48,16 @@ describe("channel providers", () => {
     expect(EMAIL.idempotent).toBe(true);
   });
 
+  it("uses the Cloud API once it is configured, even on a deployment", () => {
+    const { WHATSAPP } = createChannelProviders({
+      VERCEL: "1",
+      WHATSAPP_ACCESS_TOKEN: "test-token",
+      WHATSAPP_PHONE_NUMBER_ID: "1000",
+    });
+
+    expect(WHATSAPP.idempotent).toBe(false);
+  });
+
   it("records a file's size in the simulator, not its bytes", async () => {
     const { WHATSAPP } = createChannelProviders({ EMAIL_OUTBOX_DIR: dir });
     const media = { bytes: new Uint8Array(8), contentType: "application/pdf", fileName: "a.pdf" };
