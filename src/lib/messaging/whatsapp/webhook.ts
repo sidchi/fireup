@@ -106,6 +106,7 @@ export async function applyEvents(
   prisma: PrismaClient,
   { statuses, inbound }: WebhookEvents,
   now: Date = new Date(),
+  onStored?: (clientProfileId: string) => void,
 ): Promise<string[]> {
   for (const event of statuses) {
     if (event.callbackKey) {
@@ -137,7 +138,7 @@ export async function applyEvents(
   const withMedia: string[] = [];
   // Oldest first, so STOP followed by START in one batch ends opted in.
   for (const message of [...inbound].sort((a, b) => a.at.getTime() - b.at.getTime())) {
-    const replyId = await receiveInbound(prisma, message, now);
+    const replyId = await receiveInbound(prisma, message, now, onStored);
     if (replyId) withMedia.push(replyId);
   }
   return withMedia;
@@ -147,13 +148,15 @@ export type WebhookOptions = {
   now?: Date;
   /** Told which replies have a file to download, so the response need not wait for it. */
   onMedia?: (replyIds: string[]) => void;
+  /** Told which conversations got a new reply, to tell their trainers about. */
+  onReplies?: (clientProfileIds: string[]) => void;
 };
 
 export async function receiveWhatsAppWebhook(
   prisma: PrismaClient,
   { appSecret, phoneNumberId }: WebhookSecrets,
   request: Request,
-  { now = new Date(), onMedia }: WebhookOptions = {},
+  { now = new Date(), onMedia, onReplies }: WebhookOptions = {},
 ): Promise<Response> {
   const answer = (status: number) => new Response(null, { status });
   // Not 2xx, so Meta keeps the event and retries once the secret is set.
@@ -165,7 +168,9 @@ export async function receiveWhatsAppWebhook(
   if (!verifySignature(appSecret, signature, body)) return answer(401);
   const events = parseEvents(body, phoneNumberId);
   if (!events) return answer(400);
-  const withMedia = await applyEvents(prisma, events, now);
+  const conversations = new Set<string>();
+  const withMedia = await applyEvents(prisma, events, now, (id) => conversations.add(id));
+  if (conversations.size > 0) onReplies?.([...conversations]);
   if (withMedia.length > 0) onMedia?.(withMedia);
   return answer(200);
 }

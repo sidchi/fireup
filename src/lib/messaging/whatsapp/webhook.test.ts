@@ -235,4 +235,33 @@ describe("WhatsApp webhook replies", () => {
     expect(replies).toMatchObject([{ body: "Breakfast", providerMediaId: "media-9" }]);
     expect(onMedia.mock.calls).toEqual([[[replies[0]!.id]], [[replies[0]!.id]]]);
   });
+
+  it("names each conversation with something new once, and not for a redelivery", async () => {
+    const pair = await createWhatsAppPair(db.prisma);
+    const message = (id: string) => ({
+      from: pair.channel.address.slice(1),
+      id,
+      timestamp: seconds(NOW),
+      type: "text",
+      text: { body: "Done" },
+    });
+    const body = notification({ messages: [message("wamid.r1"), message("wamid.r2")] });
+    const onReplies = vi.fn();
+    const deliver = () =>
+      receiveWhatsAppWebhook(
+        db.prisma,
+        { appSecret: APP_SECRET, verifyToken: undefined, phoneNumberId: "1000" },
+        new Request("https://app.example.com", {
+          method: "POST",
+          headers: { "x-hub-signature-256": sign(body) },
+          body,
+        }),
+        { now: NOW, onReplies },
+      );
+
+    await deliver();
+    await deliver();
+
+    expect(onReplies.mock.calls).toEqual([[[pair.client.id]]]);
+  });
 });

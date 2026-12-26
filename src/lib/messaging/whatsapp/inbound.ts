@@ -150,12 +150,13 @@ async function match(
 
 /**
  * Opens the window, acts on STOP and START, and stores the reply. Returns the reply's id if it
- * has a file still to download.
+ * has a file still to download. `onStored` is told whose conversation got something new.
  */
 export async function receiveInbound(
   prisma: PrismaClient,
   message: InboundMessage,
   now: Date = new Date(),
+  onStored?: (clientProfileId: string) => void,
 ): Promise<string | null> {
   // The message's own time, never later than now, so a redelivery cannot extend the window.
   const at = message.at > now ? now : message.at;
@@ -214,6 +215,7 @@ export async function receiveInbound(
       },
       select: { id: true },
     });
+    onStored?.(found.clientProfileId);
     return download ? id : null;
   } catch (error) {
     // The same webhook, delivered twice at once.
