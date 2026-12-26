@@ -143,18 +143,21 @@ model RateLimitWindow {
 }
 
 model TrainerProfile {
-  id           String    @id @default(cuid())
-  userId       String    @unique
-  businessName String
-  specialty    Specialty
+  id                  String    @id @default(cuid())
+  userId              String    @unique
+  businessName        String
+  specialty           Specialty
   /// Shown to clients under the business name.
-  tagline      String?
+  tagline             String?
   /// "#rrggbb", checked on save to be readable with white text.
-  brandColor   String    @default("#c2410c")
+  brandColor          String    @default("#c2410c")
   /// Email the trainer when a client writes. See docs/inbox.md.
-  replyEmails  Boolean   @default(true)
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  replyEmails         Boolean   @default(true)
+  /// Plan messages the dispatcher may queue per calendar month (UTC). Plans and billing
+  /// (roadmap items 17 and 18) will set it. See docs/dispatch.md.
+  monthlyMessageQuota Int       @default(500)
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
 
   user          User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   clients       ClientProfile[]
@@ -163,6 +166,8 @@ model TrainerProfile {
   exercises     Exercise[]
   foods         Food[]
   templates     Template[]
+  dispatches    Dispatch[]
+  messageUsage  MessageUsage[]
 }
 
 /// One opening interval on one weekday, in the trainer's time zone (User.timeZone). Wall-clock
@@ -185,16 +190,16 @@ model BusinessHours {
 /// The relationship between one trainer and one client, and the boundary for everything that
 /// trainer may see. A person with a trainer and a dietitian has two, which share nothing.
 model ClientProfile {
-  id        String   @id @default(cuid())
-  trainerId String
-  userId    String
+  id         String    @id @default(cuid())
+  trainerId  String
+  userId     String
   /// The trainer's private notes.
-  notes     String?
+  notes      String?
   /// When the trainer was last emailed about unread replies here. Cleared once they are read, so
   /// a busy conversation sends one email, not one per message.
   notifiedAt DateTime?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
 
   trainer       TrainerProfile @relation(fields: [trainerId], references: [id], onDelete: Cascade)
   user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -469,11 +474,47 @@ model Occurrence {
   createdAt DateTime         @default(now())
   updatedAt DateTime         @updatedAt
 
-  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  session    Session    @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  dispatches Dispatch[]
 
   @@unique([sessionId, slotDate])
   @@index([sessionId, startsAt])
   @@index([status, startsAt])
+}
+
+/// The dispatcher's claim on sending one date over one channel. It is written together with the
+/// quota charge, so a date is charged once however many runs see it.
+model Dispatch {
+  id           String      @id @default(cuid())
+  occurrenceId String
+  channel      ChannelType
+  trainerId    String
+  /// "YYYY-MM" (UTC) that `units` were charged to.
+  period       String
+  /// Messages charged: the plan, plus one per file on WhatsApp.
+  units        Int
+  /// Null while the messages are still being queued; a later run finishes the job.
+  queuedAt     DateTime?
+  createdAt    DateTime    @default(now())
+
+  occurrence Occurrence     @relation(fields: [occurrenceId], references: [id], onDelete: Cascade)
+  trainer    TrainerProfile @relation(fields: [trainerId], references: [id], onDelete: Cascade)
+
+  @@unique([occurrenceId, channel])
+  @@index([trainerId])
+}
+
+/// Messages charged to a trainer in one month. A counter of its own, so that deleting a plan
+/// does not give quota back.
+model MessageUsage {
+  trainerId String
+  /// "YYYY-MM", UTC.
+  period    String
+  used      Int    @default(0)
+
+  trainer TrainerProfile @relation(fields: [trainerId], references: [id], onDelete: Cascade)
+
+  @@id([trainerId, period])
 }
 
 /// One exercise, food item or note. A copy of the content, not a reference to a library entry,
