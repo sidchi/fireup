@@ -1,6 +1,6 @@
 /**
- * The Cloud API webhook: delivery statuses, and the time of each inbound message, which opens
- * the 24-hour window. Storing replies and handling STOP is roadmap item 12.
+ * The Cloud API webhook: delivery statuses, and what clients write. Each inbound message opens
+ * the 24-hour window and is handed to `inbound.ts` to store and act on.
  * https://developers.facebook.com/documentation/business-messaging/whatsapp/webhooks/overview
  */
 import { createHmac, timingSafeEqual } from "node:crypto";
@@ -8,6 +8,8 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import type { PrismaClient } from "@/generated/prisma/client";
 
 import { type DeliveryReport, recordDeliveryReport } from "../status";
+import { type InboundMessage, parseInbound, receiveInbound } from "./inbound";
+import { list, object, string as text, time } from "./json";
 
 /** Meta batches events, and documents payloads of up to 3 MB. */
 const MAX_BODY_BYTES = 3 * 1024 * 1024;
@@ -49,22 +51,7 @@ export type StatusEvent = {
   errorCode: number | null;
 };
 
-export type InboundEvent = { from: string; at: Date };
-
-export type WebhookEvents = { statuses: StatusEvent[]; inbound: InboundEvent[] };
-
-type Raw = Record<string, unknown>;
-
-const object = (value: unknown): Raw =>
-  typeof value === "object" && value !== null ? (value as Raw) : {};
-const list = (value: unknown): Raw[] => (Array.isArray(value) ? value.map(object) : []);
-const text = (value: unknown) => (typeof value === "string" ? value : null);
-
-/** Meta sends Unix seconds, as a string. */
-function time(value: unknown): Date | null {
-  const date = new Date(Number(text(value) ?? Number.NaN) * 1000);
-  return Number.isNaN(date.getTime()) ? null : date;
-}
+export type WebhookEvents = { statuses: StatusEvent[]; inbound: InboundMessage[] };
 
 /** Null if the body is not a WhatsApp notification. Entries it cannot read are skipped. */
 export function parseEvents(body: string, phoneNumberId?: string): WebhookEvents | null {
@@ -98,9 +85,8 @@ export function parseEvents(body: string, phoneNumberId?: string): WebhookEvents
       });
     }
     for (const raw of list(value.messages)) {
-      const from = text(raw.from);
-      const at = time(raw.timestamp);
-      if (from && at) events.inbound.push({ from, at });
+      const message = parseInbound(raw);
+      if (message) events.inbound.push(message);
     }
   }
   return events;
@@ -112,12 +98,15 @@ const REPORTS: Record<string, DeliveryReport> = {
   failed: "FAILED",
 };
 
-/** Safe to repeat and to receive out of order. */
+/**
+ * Safe to repeat and to receive out of order. Returns the replies that have a file still to
+ * download.
+ */
 export async function applyEvents(
   prisma: PrismaClient,
   { statuses, inbound }: WebhookEvents,
   now: Date = new Date(),
-): Promise<void> {
+): Promise<string[]> {
   for (const event of statuses) {
     if (event.callbackKey) {
       // Any status proves Meta took the message, even if the worker never heard so: a lost
@@ -145,25 +134,26 @@ export async function applyEvents(
     }
   }
 
-  for (const { from, at } of inbound) {
-    // The message's own time, never later than now, so a redelivery cannot extend the window.
-    const sentAt = at > now ? now : at;
-    await prisma.channel.updateMany({
-      where: {
-        type: "WHATSAPP",
-        address: `+${from}`,
-        OR: [{ lastInboundAt: null }, { lastInboundAt: { lt: sentAt } }],
-      },
-      data: { lastInboundAt: sentAt },
-    });
+  const withMedia: string[] = [];
+  // Oldest first, so STOP followed by START in one batch ends opted in.
+  for (const message of [...inbound].sort((a, b) => a.at.getTime() - b.at.getTime())) {
+    const replyId = await receiveInbound(prisma, message, now);
+    if (replyId) withMedia.push(replyId);
   }
+  return withMedia;
 }
+
+export type WebhookOptions = {
+  now?: Date;
+  /** Told which replies have a file to download, so the response need not wait for it. */
+  onMedia?: (replyIds: string[]) => void;
+};
 
 export async function receiveWhatsAppWebhook(
   prisma: PrismaClient,
   { appSecret, phoneNumberId }: WebhookSecrets,
   request: Request,
-  now: Date = new Date(),
+  { now = new Date(), onMedia }: WebhookOptions = {},
 ): Promise<Response> {
   const answer = (status: number) => new Response(null, { status });
   // Not 2xx, so Meta keeps the event and retries once the secret is set.
@@ -175,6 +165,7 @@ export async function receiveWhatsAppWebhook(
   if (!verifySignature(appSecret, signature, body)) return answer(401);
   const events = parseEvents(body, phoneNumberId);
   if (!events) return answer(400);
-  await applyEvents(prisma, events, now);
+  const withMedia = await applyEvents(prisma, events, now);
+  if (withMedia.length > 0) onMedia?.(withMedia);
   return answer(200);
 }

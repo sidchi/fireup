@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { createTestDatabase, type TestDatabase } from "@/test/db";
 import { createWhatsAppPair } from "@/test/factories";
@@ -70,7 +70,7 @@ describe("WhatsApp webhook", () => {
         headers: signature ? { "x-hub-signature-256": signature } : {},
         body,
       }),
-      NOW,
+      { now: NOW },
     );
 
   const queued = async () => {
@@ -192,5 +192,47 @@ describe("WhatsApp webhook", () => {
 
   it("refuses an oversized body", async () => {
     expect((await deliver("x".repeat(3 * 1024 * 1024 + 1))).status).toBe(413);
+  });
+});
+
+describe("WhatsApp webhook replies", () => {
+  let db: TestDatabase;
+  beforeAll(async () => {
+    db = await createTestDatabase();
+  });
+  afterAll(() => db.dispose());
+
+  it("stores a reply and hands on the file to download, again if redelivered", async () => {
+    const pair = await createWhatsAppPair(db.prisma);
+    const body = notification({
+      messages: [
+        {
+          from: pair.channel.address.slice(1),
+          id: "wamid.photo",
+          timestamp: seconds(NOW),
+          type: "image",
+          image: { id: "media-9", mime_type: "image/jpeg", caption: "Breakfast" },
+        },
+      ],
+    });
+    const onMedia = vi.fn();
+    const deliver = () =>
+      receiveWhatsAppWebhook(
+        db.prisma,
+        { appSecret: APP_SECRET, verifyToken: undefined, phoneNumberId: "1000" },
+        new Request("https://app.example.com", {
+          method: "POST",
+          headers: { "x-hub-signature-256": sign(body) },
+          body,
+        }),
+        { now: NOW, onMedia },
+      );
+
+    await deliver();
+    await deliver();
+
+    const replies = await db.prisma.reply.findMany({ where: { channelId: pair.channel.id } });
+    expect(replies).toMatchObject([{ body: "Breakfast", providerMediaId: "media-9" }]);
+    expect(onMedia.mock.calls).toEqual([[[replies[0]!.id]], [[replies[0]!.id]]]);
   });
 });
