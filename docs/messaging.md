@@ -11,8 +11,8 @@ Every message to a client goes through one queue: the `Message` table. There is 
 | `simulator.ts` | Local providers that write JSON files                             |
 | `status.ts`    | Delivery reports from provider webhooks                           |
 
-Nothing calls the worker yet. The [email channel](email.md) is in place, the WhatsApp adapter is
-roadmap item 11, and the cron dispatcher that queues due sessions and runs the worker is item 14.
+Nothing calls the worker yet. The [email](email.md) and [WhatsApp](whatsapp.md) channels are in
+place; the cron dispatcher that queues due sessions and runs the worker is roadmap item 14.
 
 ## States
 
@@ -71,6 +71,6 @@ counts that are safe to log.
   parallel workers without changing the claim.
 - There are no per-trainer quotas or provider rate limits yet (items 14 and 18).
 - Dead letters have no screen yet (item 17).
-- A delivery report that arrives before the send is recorded is dropped. The WhatsApp webhook
-  (item 11) has to allow for that.
+- An email delivery report that arrives before the send is recorded is dropped (bounces and
+  complaints still apply to the address). The WhatsApp webhook does not have this gap.
 - A requeued email is deduplicated by Resend only if it goes out within 24 hours of the first try.
