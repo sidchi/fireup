@@ -8,9 +8,9 @@ in one place. Installable web app (PWA) for iPhone, Android and desktop. All dat
 is synthetic.
 
 **Status:** early. The app scaffold, offline shell, data model, sign-in with roles, trainer
-onboarding, client invites, the content library, the plan builder, scheduling, the message queue
-and the email and WhatsApp channels are in place; capturing replies is next. See the
-[roadmap](ROADMAP.md).
+onboarding, client invites, the content library, the plan builder, scheduling, the message queue,
+the email and WhatsApp channels, inbound replies and the trainer inbox are in place; the dispatcher
+that sends plans on time is next. See the [roadmap](ROADMAP.md).
 
 ## Quick start
 
@@ -74,6 +74,7 @@ docs/            design notes
 - [Messaging core: queue, retries and delivery status](docs/messaging.md)
 - [Email channel: rendering, unsubscribe and bounces](docs/email.md)
 - [WhatsApp channel: the 24-hour window, templates, files and receipts](docs/whatsapp.md)
+- [Trainer inbox: unread, replying, notifications and client files](docs/inbox.md)
 - [Installable web app and offline behaviour](docs/pwa.md)
 
 ## Deploying

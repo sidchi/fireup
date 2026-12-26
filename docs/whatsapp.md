@@ -165,8 +165,7 @@ This needs a Meta Business account, a verified number and the four approved temp
 - `STOP` gets no confirmation message back, and templates mention `STOP` but not `START`.
 - A reply that quotes nothing goes to whoever wrote last, which can be the wrong one of a
   client's two trainers.
-- Stored files are not shown yet (roadmap item 13), and account deletion must remove them
-  (item 19).
+- The [inbox](inbox.md#files) shows stored files; account deletion must remove them (item 19).
 - Numbers are matched exactly. Meta reports some countries' numbers (Argentina, Mexico, Brazil)
   in a slightly different form, and can omit the number for users with a WhatsApp username; such
   a client looks as if they have not written, so they get templates.
