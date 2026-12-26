@@ -47,6 +47,7 @@ enum ConsentSource {
   SETTINGS
   INBOUND_KEYWORD
   UNSUBSCRIBE_LINK
+  SPAM_COMPLAINT
   ADMIN
 }
 
@@ -67,12 +68,20 @@ enum SessionItemKind {
   NOTE
 }
 
+/// The life of an outbound message. See docs/messaging.md for the transitions.
 enum MessageStatus {
   QUEUED
+  /// Claimed by a worker until `lockedUntil`.
+  SENDING
   SENT
   DELIVERED
   READ
+  /// The provider refused it, or reported that it could not be delivered.
   FAILED
+  /// Dead letter: retries ran out, it got too old, or the outcome of a send is unknown.
+  DEAD
+  /// Consent was withdrawn between queueing and sending.
+  BLOCKED
 }
 
 /// A person who can sign in. Deleting a user removes everything that is theirs.
@@ -246,16 +255,20 @@ model InviteVerification {
 
 /// An address a person can be reached on. Belongs to the person, not to a trainer.
 model Channel {
-  id         String      @id @default(cuid())
-  userId     String
-  type       ChannelType
+  id            String      @id @default(cuid())
+  userId        String
+  type          ChannelType
   /// Lower-cased email address, or E.164 phone number.
-  address    String
-  verifiedAt DateTime?
+  address       String
+  verifiedAt    DateTime?
   /// Set by STOP or unsubscribe. Blocks every trainer's messages until the person opts back in.
-  optedOutAt DateTime?
-  createdAt  DateTime    @default(now())
-  updatedAt  DateTime    @updatedAt
+  optedOutAt    DateTime?
+  /// Set when mail to the address was permanently refused. Cleared by verifying it again.
+  bouncedAt     DateTime?
+  /// WhatsApp: when the person last wrote to us. Opens the 24-hour window for free-form messages.
+  lastInboundAt DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
 
   user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   consentEvents ConsentEvent[]
@@ -498,8 +511,30 @@ model Message {
   sessionId         String?
   /// Makes enqueueing safe to repeat.
   idempotencyKey    String        @unique
+  /// Email only.
+  subject           String?
   body              String
+  /// Email only: the HTML alternative to `body`. Stored so that every retry sends the same bytes.
+  html              String?
+  /// WhatsApp only: the approved template to use outside the 24-hour window.
+  templateName      String?
+  /// Its body variables, as a JSON array of strings.
+  templateParams    String?
+  /// WhatsApp only: a file to send along. Not a foreign key: if the file is removed, the
+  /// message fails instead of going out without it.
+  mediaAttachmentId String?
   status            MessageStatus @default(QUEUED)
+  /// Sends tried since it was last queued.
+  attempts          Int           @default(0)
+  /// When a queued message is due. Null once it is no longer waiting.
+  nextAttemptAt     DateTime?
+  /// After this it is not worth sending: nobody wants yesterday's workout.
+  expiresAt         DateTime?
+  /// Identifies the claim that may record a failure.
+  lockToken         String?
+  lockedUntil       DateTime?
+  /// A short machine code. Never a provider's message, which can quote the address or body.
+  lastError         String?
   providerMessageId String?       @unique
   sentAt            DateTime?
   createdAt         DateTime      @default(now())
@@ -512,6 +547,7 @@ model Message {
 
   @@index([clientProfileId, createdAt])
   @@index([sessionId])
+  @@index([status, nextAttemptAt])
 }
 
 /// Something a client sent back.
