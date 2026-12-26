@@ -84,6 +84,11 @@ describe("every route is guarded or explicitly public", () => {
     // Invitees have no account yet; the link token is checked instead.
     "invite/[token]/page.tsx",
     "invite/[token]/actions.ts",
+    // Recipients do not sign in to stop mail; a signed token is checked instead.
+    "unsubscribe/[token]/page.tsx",
+    "api/unsubscribe/[token]/route.ts",
+    // Called by Resend: the signature is checked instead.
+    "api/webhooks/resend/route.ts",
   ];
   const appDir = fileURLToPath(new URL("../../app", import.meta.url));
   const routes = readdirSync(appDir, { recursive: true, encoding: "utf8" })
