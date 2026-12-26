@@ -133,7 +133,7 @@ downloaded afterwards (`whatsapp/media.ts`).
 - The access token is sent only to Meta's own hosts.
 - Files go to the private [file store](plans.md) under random keys.
 - A download that fails for a passing reason stays waiting (`providerMediaId` set);
-  `fetchReplyMedia` without ids retries them. Nothing schedules that yet (roadmap item 14).
+  the [dispatcher](dispatch.md) retries them on each run.
 
 ### Trying it locally
 

@@ -12,7 +12,7 @@ interface as every other channel (see [messaging](messaging.md)). The code is in
 | `unsubscribe.ts` | Signed links and the one-click endpoint                  |
 | `webhook.ts`     | Signature check, then deliveries, bounces and complaints |
 
-Nothing queues a plan email on a schedule yet: that is the dispatcher, roadmap item 14.
+The [dispatcher](dispatch.md) queues plan emails when their date comes due.
 
 ## Rendering
 

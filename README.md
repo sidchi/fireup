@@ -9,8 +9,8 @@ is synthetic.
 
 **Status:** early. The app scaffold, offline shell, data model, sign-in with roles, trainer
 onboarding, client invites, the content library, the plan builder, scheduling, the message queue,
-the email and WhatsApp channels, inbound replies and the trainer inbox are in place; the dispatcher
-that sends plans on time is next. See the [roadmap](ROADMAP.md).
+the email and WhatsApp channels, inbound replies, the trainer inbox and the dispatcher that sends
+plans on time are in place; the client's own view is next. See the [roadmap](ROADMAP.md).
 
 ## Quick start
 
@@ -75,6 +75,7 @@ docs/            design notes
 - [Email channel: rendering, unsubscribe and bounces](docs/email.md)
 - [WhatsApp channel: the 24-hour window, templates, files and receipts](docs/whatsapp.md)
 - [Trainer inbox: unread, replying, notifications and client files](docs/inbox.md)
+- [Dispatcher: sending on time, quotas and observability](docs/dispatch.md)
 - [Installable web app and offline behaviour](docs/pwa.md)
 
 ## Deploying
@@ -87,6 +88,9 @@ deployed origin and `DATABASE_URL` to a Postgres database (for Neon, the pooled 
 Vercel Blob store to the project. WhatsApp needs a Meta Business
 account and the variables in [WhatsApp set-up](docs/whatsapp.md#set-up). The Vercel build applies pending
 migrations, so give preview deployments their own database or Neon branch.
+
+Plans are sent by the [dispatcher](docs/dispatch.md): set `CRON_SECRET`, and have it called every
+five minutes. The cron in `vercel.json` is daily, the most a Hobby plan allows.
 
 ## License
 
