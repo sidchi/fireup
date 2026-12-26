@@ -41,6 +41,7 @@ enum ConsentSource {
   SETTINGS
   INBOUND_KEYWORD
   UNSUBSCRIBE_LINK
+  SPAM_COMPLAINT
   ADMIN
 }
 
@@ -61,12 +62,20 @@ enum SessionItemKind {
   NOTE
 }
 
+/// The life of an outbound message. See docs/messaging.md for the transitions.
 enum MessageStatus {
   QUEUED
+  /// Claimed by a worker until `lockedUntil`.
+  SENDING
   SENT
   DELIVERED
   READ
+  /// The provider refused it, or reported that it could not be delivered.
   FAILED
+  /// Dead letter: retries ran out, it got too old, or the outcome of a send is unknown.
+  DEAD
+  /// Consent was withdrawn between queueing and sending.
+  BLOCKED
 }
 
 /// A person who can sign in. Deleting a user removes everything that is theirs.
@@ -248,6 +257,8 @@ model Channel {
   verifiedAt DateTime?
   /// Set by STOP or unsubscribe. Blocks every trainer's messages until the person opts back in.
   optedOutAt DateTime?
+  /// Set when mail to the address was permanently refused. Cleared by verifying it again.
+  bouncedAt  DateTime?
   createdAt  DateTime    @default(now())
   updatedAt  DateTime    @updatedAt
 
@@ -492,8 +503,23 @@ model Message {
   sessionId         String?
   /// Makes enqueueing safe to repeat.
   idempotencyKey    String        @unique
+  /// Email only.
+  subject           String?
   body              String
+  /// Email only: the HTML alternative to `body`. Stored so that every retry sends the same bytes.
+  html              String?
   status            MessageStatus @default(QUEUED)
+  /// Sends tried since it was last queued.
+  attempts          Int           @default(0)
+  /// When a queued message is due. Null once it is no longer waiting.
+  nextAttemptAt     DateTime?
+  /// After this it is not worth sending: nobody wants yesterday's workout.
+  expiresAt         DateTime?
+  /// Identifies the claim that may record a failure.
+  lockToken         String?
+  lockedUntil       DateTime?
+  /// A short machine code. Never a provider's message, which can quote the address or body.
+  lastError         String?
   providerMessageId String?       @unique
   sentAt            DateTime?
   createdAt         DateTime      @default(now())
@@ -506,6 +532,7 @@ model Message {
 
   @@index([clientProfileId, createdAt])
   @@index([sessionId])
+  @@index([status, nextAttemptAt])
 }
 
 /// Something a client sent back.

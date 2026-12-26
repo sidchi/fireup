@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import type { PrismaClient } from "@/generated/prisma/client";
+import { recordConsent } from "@/lib/consent";
 
 /** A trainer and one client of theirs with a verified email channel. All values are fake. */
 export async function createPair(prisma: PrismaClient) {
@@ -29,4 +30,17 @@ export async function createPair(prisma: PrismaClient) {
     },
   });
   return { trainer, user, client, channel };
+}
+
+/** `createPair`, where the client has also agreed to be messaged on that channel. */
+export async function createConsentedPair(prisma: PrismaClient) {
+  const pair = await createPair(prisma);
+  await recordConsent(prisma, {
+    clientProfileId: pair.client.id,
+    channelId: pair.channel.id,
+    action: "GRANTED",
+    source: "SETTINGS",
+    policyVersion: "test-1",
+  });
+  return pair;
 }

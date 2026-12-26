@@ -24,6 +24,10 @@ const nextConfig: NextConfig = {
       { source: "/:path*", headers: [...securityHeaders] },
       // The address holds the invite token, so it must not be sent on as a referrer.
       { source: "/invite/:token", headers: [{ key: "Referrer-Policy", value: "no-referrer" }] },
+      {
+        source: "/unsubscribe/:token",
+        headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
+      },
       // Browsers must revalidate the worker itself, or a fix to it can be stuck in HTTP cache.
       { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }] },
     ];
