@@ -25,6 +25,7 @@ const CONSENT_LABELS = {
   CONSENTED: "agreed",
   WITHDRAWN: "withdrawn",
   OPTED_OUT: "opted out",
+  BOUNCED: "email bounced",
 } as const;
 
 export default async function ClientsPage() {
