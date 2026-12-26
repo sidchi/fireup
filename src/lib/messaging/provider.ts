@@ -10,6 +10,10 @@ export type OutboundMessage = {
   to: string;
   subject: string | null;
   body: string;
+  /** Email only. */
+  html: string | null;
+  /** Email only: where a one-click unsubscribe (RFC 8058) is posted. */
+  unsubscribeUrl: string | null;
 };
 
 export interface ChannelProvider {
