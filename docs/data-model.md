@@ -38,7 +38,8 @@ neither professional sees the other's data.
 Two different questions are stored separately.
 
 - **Can this address be reached at all?** `Channel` belongs to the person: `verifiedAt` (OTP or
-  magic link) and `optedOutAt` (STOP or unsubscribe, which silences every trainer).
+  magic link), `optedOutAt` (STOP, unsubscribe or a spam complaint, which silences every trainer)
+  and `bouncedAt` (mail to it was permanently refused).
 - **May this trainer use it?** `ConsentEvent` is an append-only log per client profile and channel.
   The latest event wins, and a tie goes to the revocation.
 
