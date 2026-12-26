@@ -26,7 +26,16 @@ export function createSimulatorProvider(channel: ChannelType, dir: string): Chan
       await mkdir(dir, { recursive: true });
       await writeFile(
         path.join(dir, `${providerMessageId}.json`),
-        JSON.stringify({ channel, ...message }, null, 2),
+        // The bytes of a file stay where they are: its name, type and size are enough to see.
+        JSON.stringify(
+          {
+            channel,
+            ...message,
+            media: message.media && { ...message.media, bytes: message.media.bytes.length },
+          },
+          null,
+          2,
+        ),
         { mode: 0o600 },
       );
       return { providerMessageId };

@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { createLocalFileStore } from "@/lib/files/local";
 import { createTestDatabase, type TestDatabase } from "@/test/db";
 import { createConsentedPair } from "@/test/factories";
 
@@ -39,6 +40,7 @@ describe("the queue worker", () => {
     return runDueMessages(db.prisma, {
       providers,
       unsubscribeUrl: (channelId) => `https://app.example.com/u/${channelId}`,
+      files: createLocalFileStore("unused"),
       now: () => new Date(time),
       random: () => 1,
     });

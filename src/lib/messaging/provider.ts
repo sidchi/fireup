@@ -14,7 +14,16 @@ export type OutboundMessage = {
   html: string | null;
   /** Email only: where a one-click unsubscribe (RFC 8058) is posted. */
   unsubscribeUrl: string | null;
+  /** WhatsApp only: set when the 24-hour window is closed, so `body` may not be sent as is. */
+  template: TemplateUse | null;
+  /** WhatsApp only: a file that goes with the message. */
+  media: MediaFile | null;
 };
+
+/** An approved WhatsApp template and the values for its body variables. */
+export type TemplateUse = { name: string; language: string; params: string[] };
+
+export type MediaFile = { bytes: Uint8Array<ArrayBuffer>; contentType: string; fileName: string };
 
 export interface ChannelProvider {
   /**

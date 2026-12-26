@@ -21,6 +21,10 @@ export type NewMessage = {
   body: string;
   /** Email only. */
   html?: string;
+  /** WhatsApp only: what to send instead of `body` once the 24-hour window has closed. */
+  template?: { name: string; params: string[] };
+  /** WhatsApp only: a file of `sessionId` to send along. */
+  mediaAttachmentId?: string;
 };
 
 export type EnqueueResult =
@@ -43,6 +47,9 @@ export async function enqueueMessage(
   const sessionId = input.sessionId ?? null;
   const subject = input.subject ?? null;
   const html = input.html ?? null;
+  const templateName = input.template?.name ?? null;
+  const templateParams = input.template ? JSON.stringify(input.template.params) : null;
+  const mediaAttachmentId = input.mediaAttachmentId ?? null;
 
   const client = await prisma.clientProfile.findUnique({
     where: { id: clientProfileId, trainerId },
@@ -59,7 +66,10 @@ export async function enqueueMessage(
       message.sessionId === sessionId &&
       message.subject === subject &&
       message.body === body &&
-      message.html === html;
+      message.html === html &&
+      message.templateName === templateName &&
+      message.templateParams === templateParams &&
+      message.mediaAttachmentId === mediaAttachmentId;
     return same ? { outcome: "duplicate", message } : { outcome: "key-conflict" };
   };
   const earlier = await replay();
@@ -78,6 +88,13 @@ export async function enqueueMessage(
     });
     if (own === 0) return { outcome: "not-found" };
   }
+  // Nor this one: a file must be on that session.
+  if (mediaAttachmentId) {
+    const own = sessionId
+      ? await prisma.attachment.count({ where: { id: mediaAttachmentId, sessionId } })
+      : 0;
+    if (own === 0) return { outcome: "not-found" };
+  }
   const reason = await sendBlockReason(prisma, { clientProfileId, channelId });
   if (reason) return { outcome: "blocked", reason };
 
@@ -92,6 +109,9 @@ export async function enqueueMessage(
         subject,
         body,
         html,
+        templateName,
+        templateParams,
+        mediaAttachmentId,
         nextAttemptAt: now,
         expiresAt: new Date(now.getTime() + DEFAULT_TTL_MS),
       },

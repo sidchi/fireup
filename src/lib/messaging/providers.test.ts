@@ -13,6 +13,8 @@ const message = {
   body: "Plan",
   html: null,
   unsubscribeUrl: null,
+  template: null,
+  media: null,
 };
 
 describe("channel providers", () => {
@@ -44,6 +46,16 @@ describe("channel providers", () => {
     });
 
     expect(EMAIL.idempotent).toBe(true);
+  });
+
+  it("records a file's size in the simulator, not its bytes", async () => {
+    const { WHATSAPP } = createChannelProviders({ EMAIL_OUTBOX_DIR: dir });
+    const media = { bytes: new Uint8Array(8), contentType: "application/pdf", fileName: "a.pdf" };
+
+    const { providerMessageId } = await WHATSAPP.send({ ...message, media });
+
+    const file = path.join(dir, `${providerMessageId}.json`);
+    expect(JSON.parse(readFileSync(file, "utf8")).media).toEqual({ ...media, bytes: 8 });
   });
 
   it.each([
