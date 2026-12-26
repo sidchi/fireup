@@ -8,8 +8,8 @@ in one place. Installable web app (PWA) for iPhone, Android and desktop. All dat
 is synthetic.
 
 **Status:** early. The app scaffold, offline shell, data model, sign-in with roles, trainer
-onboarding, client invites, the content library and the plan builder are in place; scheduling and
-messaging are next. See the [roadmap](ROADMAP.md).
+onboarding, client invites, the content library, the plan builder, scheduling and the message queue
+are in place; the email and WhatsApp channels are next. See the [roadmap](ROADMAP.md).
 
 ## Quick start
 
@@ -70,6 +70,7 @@ docs/            design notes
 - [Content library](docs/library.md)
 - [Plan builder and attachments](docs/plans.md)
 - [Scheduling, time zones and the calendar](docs/scheduling.md)
+- [Messaging core: queue, retries and delivery status](docs/messaging.md)
 - [Installable web app and offline behaviour](docs/pwa.md)
 
 ## Deploying
