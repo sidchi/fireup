@@ -123,7 +123,9 @@ export async function listClients(prisma: PrismaClient, trainerId: string) {
         orderBy: [{ createdAt: "desc" }, { action: "desc" }],
         select: {
           action: true,
-          channel: { select: { id: true, type: true, address: true, optedOutAt: true } },
+          channel: {
+            select: { id: true, type: true, address: true, optedOutAt: true, bouncedAt: true },
+          },
         },
       },
     },
@@ -143,9 +145,11 @@ export async function listClients(prisma: PrismaClient, trainerId: string) {
           address: channel.address,
           status: channel.optedOutAt
             ? ("OPTED_OUT" as const)
-            : action === "GRANTED"
-              ? ("CONSENTED" as const)
-              : ("WITHDRAWN" as const),
+            : channel.bouncedAt
+              ? ("BOUNCED" as const)
+              : action === "GRANTED"
+                ? ("CONSENTED" as const)
+                : ("WITHDRAWN" as const),
         }))
         .sort((a, b) => a.type.localeCompare(b.type)),
     };

@@ -41,6 +41,7 @@ enum ConsentSource {
   SETTINGS
   INBOUND_KEYWORD
   UNSUBSCRIBE_LINK
+  SPAM_COMPLAINT
   ADMIN
 }
 
@@ -61,12 +62,20 @@ enum SessionItemKind {
   NOTE
 }
 
+/// The life of an outbound message. See docs/messaging.md for the transitions.
 enum MessageStatus {
   QUEUED
+  /// Claimed by a worker until `lockedUntil`.
+  SENDING
   SENT
   DELIVERED
   READ
+  /// The provider refused it, or reported that it could not be delivered.
   FAILED
+  /// Dead letter: retries ran out, it got too old, or the outcome of a send is unknown.
+  DEAD
+  /// Consent was withdrawn between queueing and sending.
+  BLOCKED
 }
 
 /// A person who can sign in. Deleting a user removes everything that is theirs.
@@ -128,16 +137,21 @@ model RateLimitWindow {
 }
 
 model TrainerProfile {
-  id           String    @id @default(cuid())
-  userId       String    @unique
-  businessName String
-  specialty    Specialty
+  id                  String    @id @default(cuid())
+  userId              String    @unique
+  businessName        String
+  specialty           Specialty
   /// Shown to clients under the business name.
-  tagline      String?
+  tagline             String?
   /// "#rrggbb", checked on save to be readable with white text.
-  brandColor   String    @default("#c2410c")
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  brandColor          String    @default("#c2410c")
+  /// Email the trainer when a client writes. See docs/inbox.md.
+  replyEmails         Boolean   @default(true)
+  /// Plan messages the dispatcher may queue per calendar month (UTC). Plans and billing
+  /// (roadmap items 17 and 18) will set it. See docs/dispatch.md.
+  monthlyMessageQuota Int       @default(500)
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
 
   user          User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   clients       ClientProfile[]
@@ -146,6 +160,8 @@ model TrainerProfile {
   exercises     Exercise[]
   foods         Food[]
   templates     Template[]
+  dispatches    Dispatch[]
+  messageUsage  MessageUsage[]
 }
 
 /// One opening interval on one weekday, in the trainer's time zone (User.timeZone). Wall-clock
@@ -168,13 +184,16 @@ model BusinessHours {
 /// The relationship between one trainer and one client, and the boundary for everything that
 /// trainer may see. A person with a trainer and a dietitian has two, which share nothing.
 model ClientProfile {
-  id        String   @id @default(cuid())
-  trainerId String
-  userId    String
+  id         String    @id @default(cuid())
+  trainerId  String
+  userId     String
   /// The trainer's private notes.
-  notes     String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  notes      String?
+  /// When the trainer was last emailed about unread replies here. Cleared once they are read, so
+  /// a busy conversation sends one email, not one per message.
+  notifiedAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
 
   trainer       TrainerProfile @relation(fields: [trainerId], references: [id], onDelete: Cascade)
   user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -240,16 +259,20 @@ model InviteVerification {
 
 /// An address a person can be reached on. Belongs to the person, not to a trainer.
 model Channel {
-  id         String      @id @default(cuid())
-  userId     String
-  type       ChannelType
+  id            String      @id @default(cuid())
+  userId        String
+  type          ChannelType
   /// Lower-cased email address, or E.164 phone number.
-  address    String
-  verifiedAt DateTime?
+  address       String
+  verifiedAt    DateTime?
   /// Set by STOP or unsubscribe. Blocks every trainer's messages until the person opts back in.
-  optedOutAt DateTime?
-  createdAt  DateTime    @default(now())
-  updatedAt  DateTime    @updatedAt
+  optedOutAt    DateTime?
+  /// Set when mail to the address was permanently refused. Cleared by verifying it again.
+  bouncedAt     DateTime?
+  /// WhatsApp: when the person last wrote to us. Opens the 24-hour window for free-form messages.
+  lastInboundAt DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
 
   user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   consentEvents ConsentEvent[]
@@ -445,11 +468,47 @@ model Occurrence {
   createdAt DateTime         @default(now())
   updatedAt DateTime         @updatedAt
 
-  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  session    Session    @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  dispatches Dispatch[]
 
   @@unique([sessionId, slotDate])
   @@index([sessionId, startsAt])
   @@index([status, startsAt])
+}
+
+/// The dispatcher's claim on sending one date over one channel. It is written together with the
+/// quota charge, so a date is charged once however many runs see it.
+model Dispatch {
+  id           String      @id @default(cuid())
+  occurrenceId String
+  channel      ChannelType
+  trainerId    String
+  /// "YYYY-MM" (UTC) that `units` were charged to.
+  period       String
+  /// Messages charged: the plan, plus one per file on WhatsApp.
+  units        Int
+  /// Null while the messages are still being queued; a later run finishes the job.
+  queuedAt     DateTime?
+  createdAt    DateTime    @default(now())
+
+  occurrence Occurrence     @relation(fields: [occurrenceId], references: [id], onDelete: Cascade)
+  trainer    TrainerProfile @relation(fields: [trainerId], references: [id], onDelete: Cascade)
+
+  @@unique([occurrenceId, channel])
+  @@index([trainerId])
+}
+
+/// Messages charged to a trainer in one month. A counter of its own, so that deleting a plan
+/// does not give quota back.
+model MessageUsage {
+  trainerId String
+  /// "YYYY-MM", UTC.
+  period    String
+  used      Int    @default(0)
+
+  trainer TrainerProfile @relation(fields: [trainerId], references: [id], onDelete: Cascade)
+
+  @@id([trainerId, period])
 }
 
 /// One exercise, food item or note. A copy of the content, not a reference to a library entry,
@@ -492,8 +551,30 @@ model Message {
   sessionId         String?
   /// Makes enqueueing safe to repeat.
   idempotencyKey    String        @unique
+  /// Email only.
+  subject           String?
   body              String
+  /// Email only: the HTML alternative to `body`. Stored so that every retry sends the same bytes.
+  html              String?
+  /// WhatsApp only: the approved template to use outside the 24-hour window.
+  templateName      String?
+  /// Its body variables, as a JSON array of strings.
+  templateParams    String?
+  /// WhatsApp only: a file to send along. Not a foreign key: if the file is removed, the
+  /// message fails instead of going out without it.
+  mediaAttachmentId String?
   status            MessageStatus @default(QUEUED)
+  /// Sends tried since it was last queued.
+  attempts          Int           @default(0)
+  /// When a queued message is due. Null once it is no longer waiting.
+  nextAttemptAt     DateTime?
+  /// After this it is not worth sending: nobody wants yesterday's workout.
+  expiresAt         DateTime?
+  /// Identifies the claim that may record a failure.
+  lockToken         String?
+  lockedUntil       DateTime?
+  /// A short machine code. Never a provider's message, which can quote the address or body.
+  lastError         String?
   providerMessageId String?       @unique
   sentAt            DateTime?
   createdAt         DateTime      @default(now())
@@ -506,6 +587,7 @@ model Message {
 
   @@index([clientProfileId, createdAt])
   @@index([sessionId])
+  @@index([status, nextAttemptAt])
 }
 
 /// Something a client sent back.
@@ -519,7 +601,16 @@ model Reply {
   /// Providers redeliver webhooks; this makes storing a reply idempotent.
   providerMessageId String    @unique
   body              String?
+  /// Storage key of a downloaded file, never a public URL.
   mediaKey          String?
+  /// Meta's id for a file not downloaded yet. Cleared once it is stored or given up on.
+  providerMediaId   String?
+  /// The type the stored bytes declare, not what the sender claimed.
+  mediaContentType  String?
+  mediaFileName     String?
+  mediaSizeBytes    Int?
+  /// A short machine code for why a file is missing.
+  mediaError        String?
   receivedAt        DateTime  @default(now())
   /// Null until the trainer has seen it.
   readAt            DateTime?

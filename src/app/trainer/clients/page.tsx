@@ -25,6 +25,7 @@ const CONSENT_LABELS = {
   CONSENTED: "agreed",
   WITHDRAWN: "withdrawn",
   OPTED_OUT: "opted out",
+  BOUNCED: "email bounced",
 } as const;
 
 export default async function ClientsPage() {
@@ -92,6 +93,10 @@ export default async function ClientsPage() {
               <p className="text-sm text-neutral-600">{client.timeZone}</p>
               <Link href={`/trainer/clients/${client.id}`} className="text-sm underline">
                 Plans<span className="sr-only"> for {client.name}</span>
+              </Link>
+              {" · "}
+              <Link href={`/trainer/inbox/${client.id}`} className="text-sm underline">
+                Messages<span className="sr-only"> with {client.name}</span>
               </Link>
               <ul className="text-sm">
                 {client.channels.map((channel) => (

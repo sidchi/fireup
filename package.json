@@ -23,6 +23,7 @@
     "check": "npm run lint && npm run format:check && npm run typecheck && npm run test",
     "postinstall": "prisma generate",
     "vercel-build": "prisma migrate deploy && next build",
+    "whatsapp:reply": "tsx scripts/simulate-reply.ts",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",

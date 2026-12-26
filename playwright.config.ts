@@ -1,10 +1,9 @@
-import { randomBytes } from "node:crypto";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
 import { defineConfig, devices } from "@playwright/test";
 
-import { E2E_ADMIN_EMAIL, E2E_OUTBOX_DIR } from "./e2e/env";
+import { E2E_ADMIN_EMAIL, E2E_OUTBOX_DIR, E2E_SECRET } from "./e2e/env";
 
 const PORT = 3100;
 const isCI = Boolean(process.env.CI);
@@ -37,9 +36,12 @@ export default defineConfig({
     env: {
       DATABASE_URL: `file:${path.join(tmpdir(), `fireup-e2e-${Date.now()}.db`)}`,
       NEXTAUTH_URL: `http://localhost:${PORT}`,
-      NEXTAUTH_SECRET: randomBytes(32).toString("hex"),
+      NEXTAUTH_SECRET: E2E_SECRET,
       EMAIL_OUTBOX_DIR: E2E_OUTBOX_DIR,
+      // Lets a spec play a client writing on WhatsApp.
+      WHATSAPP_APP_SECRET: E2E_SECRET,
       ADMIN_EMAILS: E2E_ADMIN_EMAIL,
+      CRON_SECRET: E2E_SECRET,
       FILE_STORE_DIR: path.join(tmpdir(), "fireup-e2e-files"),
       // No calls to YouTube from tests.
       VIDEO_LOOKUP: "simulate",

@@ -188,7 +188,8 @@ async function accept(
     const channel = await tx.channel.upsert({
       where: { userId_type: { userId: user.id, type: row.type } },
       create: { userId: user.id, type: row.type, address: row.address, verifiedAt: now },
-      update: { verifiedAt: now },
+      // Entering a code sent there shows the address takes mail again.
+      update: { verifiedAt: now, bouncedAt: null },
     });
     if (row.consented) {
       await recordConsent(tx, {

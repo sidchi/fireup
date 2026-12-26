@@ -34,8 +34,8 @@ sequenceDiagram
 Before someone accepts there is no consent, so the platform does not message them on WhatsApp.
 The trainer gets a `wa.me` click-to-chat link with the text filled in and sends it themselves.
 One-time codes are different: the person asks for them. They go through `WhatsAppCodeSender`,
-which today is a simulator writing to `.outbox/`; the Cloud API adapter (roadmap item 11) will
-send them with an authentication template. **Until then a deployment can verify email only.**
+which sends an [authentication template](whatsapp.md#templates) when the Cloud API is configured
+and writes to `.outbox/` in development. A deployment without the Cloud API can verify email only.
 
 ## Codes and limits
 

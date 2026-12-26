@@ -24,6 +24,9 @@ erDiagram
   ClientProfile ||--o{ Message : receives
   ClientProfile ||--o{ Reply : sends
   Message |o--o{ Reply : "answered by"
+  Occurrence ||--o{ Dispatch : "queued by"
+  TrainerProfile ||--o{ Dispatch : "is charged"
+  TrainerProfile ||--o{ MessageUsage : "uses per month"
 ```
 
 ## Tenancy
@@ -38,7 +41,9 @@ neither professional sees the other's data.
 Two different questions are stored separately.
 
 - **Can this address be reached at all?** `Channel` belongs to the person: `verifiedAt` (OTP or
-  magic link) and `optedOutAt` (STOP or unsubscribe, which silences every trainer).
+  magic link), `optedOutAt` (STOP, unsubscribe or a spam complaint, which silences every trainer)
+  `bouncedAt` (mail to it was permanently refused). On WhatsApp, `lastInboundAt` records when
+  the person last wrote, which opens the [24-hour window](whatsapp.md#the-24-hour-window).
 - **May this trainer use it?** `ConsentEvent` is an append-only log per client profile and channel.
   The latest event wins, and a tie goes to the revocation.
 
@@ -52,8 +57,8 @@ prevents it rather than the application. `Message`, `Reply` and `ConsentEvent` c
 reference both `ClientProfile(id, userId)` and `Channel(id, userId)` with composite foreign keys.
 A row that pairs a client profile with someone else's phone number cannot be inserted.
 
-Not enforced by the database: that a message's `sessionId` belongs to the same client profile. The
-code that enqueues messages has to check it (roadmap item 9).
+Not enforced by the database: that a message's `sessionId` belongs to the same client profile.
+`enqueueMessage` checks it ([messaging](messaging.md)).
 
 ## Deletion
 

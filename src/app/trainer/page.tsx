@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import { AreaShell } from "@/components/area-shell";
 import { requireRole } from "@/lib/auth/server";
 import { getPrisma } from "@/lib/db";
+import { findUsage } from "@/lib/dispatch/quota";
+import { countUnread } from "@/lib/inbox/conversations";
 import { describeHours } from "@/lib/trainer/business-hours";
 import { findTrainerProfile } from "@/lib/trainer/profile";
 import { SPECIALTY_LABELS } from "@/lib/trainer/profile-form";
@@ -15,6 +17,8 @@ export default async function TrainerHomePage() {
   const user = await requireRole("/trainer", "TRAINER");
   const profile = await findTrainerProfile(getPrisma(), user.id);
   if (!profile) redirect("/trainer/onboarding");
+  const unread = await countUnread(getPrisma(), profile.id);
+  const { used, quota } = await findUsage(getPrisma(), profile.id, new Date());
 
   return (
     <AreaShell title="Trainer home" userName={user.name}>
@@ -30,6 +34,11 @@ export default async function TrainerHomePage() {
         </p>
       </section>
 
+      <p className="mt-4 text-sm">
+        Plan messages this month: {used} of {quota}
+        {used >= quota && ". The limit is reached, so no more plans will be sent this month."}
+      </p>
+
       <h2 className="mt-6 font-semibold">Business hours</h2>
       <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
         {describeHours(profile.businessHours).map(({ day, text }) => (
@@ -41,6 +50,11 @@ export default async function TrainerHomePage() {
       </dl>
 
       <p className="mt-6">
+        <Link href="/trainer/inbox" className="underline">
+          Inbox{unread > 0 && ` (${unread} unread)`}
+        </Link>
+      </p>
+      <p className="mt-4">
         <Link href="/trainer/settings" className="underline">
           Edit profile
         </Link>
