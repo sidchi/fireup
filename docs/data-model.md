@@ -17,6 +17,8 @@ erDiagram
   Channel ||--o{ ConsentEvent : "for"
   ClientProfile ||--o{ Plan : follows
   Plan ||--o{ Session : schedules
+  Session ||--o| Schedule : repeats
+  Session ||--o{ Occurrence : "happens on"
   Session ||--o{ SessionItem : contains
   Session ||--o{ Attachment : contains
   ClientProfile ||--o{ Message : receives
@@ -59,7 +61,7 @@ code that enqueues messages has to check it (roadmap item 9).
 | ------------------ | ----------------------------------------------------- | ------------------------------ |
 | A client's `User`  | Profiles, channels, consent, plans, messages, replies | Trainers                       |
 | A trainer's `User` | Their clients' profiles and everything under them     | The clients' own accounts      |
-| A `Session`        | Its items and attachment rows                         | Messages and replies, unlinked |
+| A `Session`        | Its schedule, dates, items and attachment rows        | Messages and replies, unlinked |
 
 Stored files are not rows. Deleting a file, session or plan in the [plan builder](plans.md) removes
 the blobs too; account deletion (item 19) must do the same.
@@ -73,7 +75,8 @@ and staying within features both databases have.
 
 ## Choices to revisit
 
-- `Session` is a workout or meal slot. Logins are signed cookies, so they need no table of the same
+- `Session` is the content of a workout or meal; `Schedule` and `Occurrence` say when
+  ([scheduling](scheduling.md)). Logins are signed cookies, so they need no table of the same
   name; [sign-in](auth.md) adds only `Account`, `VerificationToken` and `RateLimitWindow`.
 - One account per email address and phone number. Family members sharing a number cannot each have
   their own; inbound replies could not be attributed otherwise.

@@ -6,8 +6,8 @@ ordered items and files. Pages: `/trainer/clients/[id]`, `/trainer/plans/[id]` a
 
 ## Drafts
 
-A new session has no `startsAt`. It is a draft: nothing is sent, and the client cannot read its
-files. Scheduling (roadmap item 8) sets the time.
+A new session has no dates. It is a draft: nothing is sent, and the client cannot read its files.
+[Scheduling](scheduling.md) gives it dates.
 
 ## Items are copies
 
@@ -33,7 +33,7 @@ flowchart LR
 | Type          | PDF, JPEG, PNG or WebP, decided from the leading bytes. No SVG.                |
 | Size          | 4 MB a file, 5 files a session, 200 MB a trainer (`src/lib/plan/limits.ts`)    |
 | Name          | No path or control characters; the extension follows the content               |
-| Who can read  | The owning trainer; the client once the session is scheduled and not skipped   |
+| Who can read  | The owning trainer; the client once the session has a date that is not skipped |
 | Everyone else | 404, administrators included, the same answer as for an id that does not exist |
 | Caching       | `private, no-store`; images display, PDFs download                             |
 

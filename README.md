@@ -69,6 +69,7 @@ docs/            design notes
 - [Client invites, verification and consent](docs/invites.md)
 - [Content library](docs/library.md)
 - [Plan builder and attachments](docs/plans.md)
+- [Scheduling, time zones and the calendar](docs/scheduling.md)
 - [Installable web app and offline behaviour](docs/pwa.md)
 
 ## Deploying

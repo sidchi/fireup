@@ -81,7 +81,7 @@ describe("composing a session", () => {
     await db.prisma.exercise.update({ where: { id: exercise.id }, data: { name: "Renamed" } });
 
     const session = await findSession(db.prisma, trainerId, sessionId);
-    expect(session!.startsAt).toBeNull();
+    expect(await db.prisma.occurrence.count({ where: { sessionId } })).toBe(0);
     expect(session!.items).toMatchObject([
       {
         position: 0,
