@@ -8,8 +8,9 @@ in one place. Installable web app (PWA) for iPhone, Android and desktop. All dat
 is synthetic.
 
 **Status:** early. The app scaffold, offline shell, data model, sign-in with roles, trainer
-onboarding, client invites, the content library and the plan builder are in place; scheduling and
-messaging are next. See the [roadmap](ROADMAP.md).
+onboarding, client invites, the content library, the plan builder, scheduling, the message queue,
+the email and WhatsApp channels, inbound replies and the trainer inbox are in place; the dispatcher
+that sends plans on time is next. See the [roadmap](ROADMAP.md).
 
 ## Quick start
 
@@ -70,6 +71,10 @@ docs/            design notes
 - [Content library](docs/library.md)
 - [Plan builder and attachments](docs/plans.md)
 - [Scheduling, time zones and the calendar](docs/scheduling.md)
+- [Messaging core: queue, retries and delivery status](docs/messaging.md)
+- [Email channel: rendering, unsubscribe and bounces](docs/email.md)
+- [WhatsApp channel: the 24-hour window, templates, files and receipts](docs/whatsapp.md)
+- [Trainer inbox: unread, replying, notifications and client files](docs/inbox.md)
 - [Installable web app and offline behaviour](docs/pwa.md)
 
 ## Deploying
@@ -77,8 +82,10 @@ docs/            design notes
 `vercel.json` is ready: import the repository in Vercel and set `NEXT_PUBLIC_APP_URL` to the
 deployed origin and `DATABASE_URL` to a Postgres database (for Neon, the pooled URL, plus
 `DIRECT_URL` with the direct one). Sign-in also needs `NEXTAUTH_URL`, `NEXTAUTH_SECRET`,
-`RESEND_API_KEY` and `EMAIL_FROM` (Google is optional). For attachments, connect a **private**
-Vercel Blob store to the project. The Vercel build applies pending
+`RESEND_API_KEY` and `EMAIL_FROM` (Google is optional). For bounce handling, add
+`RESEND_WEBHOOK_SECRET` ([email setup](docs/email.md#bounces-and-complaints)). For attachments, connect a **private**
+Vercel Blob store to the project. WhatsApp needs a Meta Business
+account and the variables in [WhatsApp set-up](docs/whatsapp.md#set-up). The Vercel build applies pending
 migrations, so give preview deployments their own database or Neon branch.
 
 ## License

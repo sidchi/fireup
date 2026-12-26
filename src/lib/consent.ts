@@ -1,5 +1,6 @@
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import type { ConsentAction, ConsentSource } from "@/generated/prisma/enums";
+import { CONSENT_POLICY_VERSION } from "@/lib/invite/policy";
 
 export type ConsentTarget = {
   clientProfileId: string;
@@ -13,7 +14,7 @@ export type ConsentRecord = ConsentTarget & {
   at?: Date;
 };
 
-export type SendBlockReason = "UNVERIFIED" | "OPTED_OUT" | "NO_CONSENT";
+export type SendBlockReason = "UNVERIFIED" | "OPTED_OUT" | "BOUNCED" | "NO_CONSENT";
 
 /**
  * Appends a consent event. The person is taken from the channel, and the database rejects a
@@ -51,6 +52,7 @@ export async function sendBlockReason(
     select: {
       verifiedAt: true,
       optedOutAt: true,
+      bouncedAt: true,
       consentEvents: {
         where: { clientProfileId },
         // Latest wins. On a tie REVOKED sorts first on both databases (by name in SQLite,
@@ -64,5 +66,96 @@ export async function sendBlockReason(
   if (!channel) return "NO_CONSENT";
   if (!channel.verifiedAt) return "UNVERIFIED";
   if (channel.optedOutAt) return "OPTED_OUT";
+  if (channel.bouncedAt) return "BOUNCED";
   return channel.consentEvents[0]?.action === "GRANTED" ? null : "NO_CONSENT";
+}
+
+/**
+ * Opts a channel out for every trainer (unsubscribe, spam complaint, STOP) and records the
+ * withdrawal against each relationship that had consent. False if there was nothing to do: the
+ * channel is unknown or already opted out.
+ */
+export async function optOutChannel(
+  prisma: PrismaClient,
+  channelId: string,
+  source: ConsentSource,
+  now: Date = new Date(),
+): Promise<boolean> {
+  return prisma.$transaction(async (tx) => {
+    const { count } = await tx.channel.updateMany({
+      where: { id: channelId, optedOutAt: null },
+      data: { optedOutAt: now },
+    });
+    if (count === 0) {
+      // Already opted out. Remember the latest request, so that an older START cannot undo it.
+      await tx.channel.updateMany({
+        where: { id: channelId, optedOutAt: { lt: now } },
+        data: { optedOutAt: now },
+      });
+      return false;
+    }
+
+    const events = await tx.consentEvent.findMany({
+      where: { channelId },
+      orderBy: [{ createdAt: "desc" }, { action: "desc" }],
+      select: { clientProfileId: true, action: true },
+    });
+    const latest = new Map<string, ConsentAction>();
+    for (const { clientProfileId, action } of events) {
+      if (!latest.has(clientProfileId)) latest.set(clientProfileId, action);
+    }
+    for (const [clientProfileId, action] of latest) {
+      if (action !== "GRANTED") continue;
+      await recordConsent(tx, {
+        clientProfileId,
+        channelId,
+        action: "REVOKED",
+        source,
+        policyVersion: CONSENT_POLICY_VERSION,
+        at: now,
+      });
+    }
+    return true;
+  });
+}
+
+/**
+ * Undoes a STOP (the client wrote START): clears the opt-out and restores the consents that a
+ * keyword withdrew. Consent withdrawn any other way stays withdrawn. `sentAt` is when the client
+ * asked: a START older than the opt-out, delivered late, changes nothing.
+ */
+export async function optInChannel(
+  prisma: PrismaClient,
+  channelId: string,
+  sentAt: Date,
+  now: Date = new Date(),
+): Promise<boolean> {
+  return prisma.$transaction(async (tx) => {
+    const { count } = await tx.channel.updateMany({
+      where: { id: channelId, optedOutAt: { lte: sentAt } },
+      data: { optedOutAt: null },
+    });
+    if (count === 0) return false;
+
+    const events = await tx.consentEvent.findMany({
+      where: { channelId },
+      orderBy: [{ createdAt: "desc" }, { action: "desc" }],
+      select: { clientProfileId: true, action: true, source: true },
+    });
+    const seen = new Set<string>();
+    for (const { clientProfileId, action, source } of events) {
+      if (seen.has(clientProfileId)) continue;
+      seen.add(clientProfileId);
+      if (action !== "REVOKED" || source !== "INBOUND_KEYWORD") continue;
+      await recordConsent(tx, {
+        clientProfileId,
+        channelId,
+        action: "GRANTED",
+        source: "INBOUND_KEYWORD",
+        policyVersion: CONSENT_POLICY_VERSION,
+        at: now,
+      });
+    }
+    return true;
+  });
 }
