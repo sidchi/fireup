@@ -38,6 +38,8 @@ export default defineConfig({
       NEXTAUTH_URL: `http://localhost:${PORT}`,
       NEXTAUTH_SECRET: E2E_SECRET,
       EMAIL_OUTBOX_DIR: E2E_OUTBOX_DIR,
+      // Lets a spec play a client writing on WhatsApp.
+      WHATSAPP_APP_SECRET: E2E_SECRET,
       ADMIN_EMAILS: E2E_ADMIN_EMAIL,
       FILE_STORE_DIR: path.join(tmpdir(), "fireup-e2e-files"),
       // No calls to YouTube from tests.

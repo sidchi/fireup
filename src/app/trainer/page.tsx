@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { AreaShell } from "@/components/area-shell";
 import { requireRole } from "@/lib/auth/server";
 import { getPrisma } from "@/lib/db";
+import { countUnread } from "@/lib/inbox/conversations";
 import { describeHours } from "@/lib/trainer/business-hours";
 import { findTrainerProfile } from "@/lib/trainer/profile";
 import { SPECIALTY_LABELS } from "@/lib/trainer/profile-form";
@@ -15,6 +16,7 @@ export default async function TrainerHomePage() {
   const user = await requireRole("/trainer", "TRAINER");
   const profile = await findTrainerProfile(getPrisma(), user.id);
   if (!profile) redirect("/trainer/onboarding");
+  const unread = await countUnread(getPrisma(), profile.id);
 
   return (
     <AreaShell title="Trainer home" userName={user.name}>
@@ -41,6 +43,11 @@ export default async function TrainerHomePage() {
       </dl>
 
       <p className="mt-6">
+        <Link href="/trainer/inbox" className="underline">
+          Inbox{unread > 0 && ` (${unread} unread)`}
+        </Link>
+      </p>
+      <p className="mt-4">
         <Link href="/trainer/settings" className="underline">
           Edit profile
         </Link>

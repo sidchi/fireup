@@ -50,6 +50,8 @@ export type WorkerOptions = {
   unsubscribeUrl: (channelId: string) => string;
   /** Where the files sent over WhatsApp are read from. */
   files: FileStore;
+  /** Handle only these messages (still only if due): for sending one without draining the queue. */
+  only?: string[];
   /** Most messages to handle in this run. */
   limit?: number;
   now?: () => Date;
@@ -66,10 +68,15 @@ type Claim = {
   recovered: boolean;
 };
 
-async function claimNext(prisma: PrismaClient, now: Date): Promise<Claim | null> {
+async function claimNext(
+  prisma: PrismaClient,
+  now: Date,
+  only: string[] | undefined,
+): Promise<Claim | null> {
   for (;;) {
     const found = await prisma.message.findFirst({
       where: {
+        ...(only && { id: { in: only } }),
         OR: [
           { status: "QUEUED", nextAttemptAt: { lte: now } },
           { status: "SENDING", lockedUntil: { lt: now } },
@@ -234,11 +241,11 @@ export async function runDueMessages(
   prisma: PrismaClient,
   options: WorkerOptions,
 ): Promise<RunSummary> {
-  const { providers, unsubscribeUrl, files, limit = DEFAULT_LIMIT } = options;
+  const { providers, unsubscribeUrl, files, only, limit = DEFAULT_LIMIT } = options;
   const { now = () => new Date(), random = Math.random } = options;
   const summary: RunSummary = { sent: 0, retried: 0, failed: 0, dead: 0, blocked: 0 };
   for (let handled = 0; handled < limit; handled += 1) {
-    const claim = await claimNext(prisma, now());
+    const claim = await claimNext(prisma, now(), only);
     if (!claim) break;
     const channel = await prisma.channel.findUniqueOrThrow({
       where: { id: claim.message.channelId },

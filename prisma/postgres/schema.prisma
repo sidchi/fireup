@@ -151,6 +151,8 @@ model TrainerProfile {
   tagline      String?
   /// "#rrggbb", checked on save to be readable with white text.
   brandColor   String    @default("#c2410c")
+  /// Email the trainer when a client writes. See docs/inbox.md.
+  replyEmails  Boolean   @default(true)
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
@@ -188,6 +190,9 @@ model ClientProfile {
   userId    String
   /// The trainer's private notes.
   notes     String?
+  /// When the trainer was last emailed about unread replies here. Cleared once they are read, so
+  /// a busy conversation sends one email, not one per message.
+  notifiedAt DateTime?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

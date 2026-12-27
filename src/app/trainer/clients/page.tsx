@@ -94,6 +94,10 @@ export default async function ClientsPage() {
               <Link href={`/trainer/clients/${client.id}`} className="text-sm underline">
                 Plans<span className="sr-only"> for {client.name}</span>
               </Link>
+              {" · "}
+              <Link href={`/trainer/inbox/${client.id}`} className="text-sm underline">
+                Messages<span className="sr-only"> with {client.name}</span>
+              </Link>
               <ul className="text-sm">
                 {client.channels.map((channel) => (
                   <li key={channel.type} className="break-words">

@@ -14,7 +14,7 @@ Platform for trainers and dietitians to plan sessions and communicate with clien
 - [x] 10. Email channel: Resend adapter, plan rendering (HTML + text), unsubscribe, bounce handling
 - [x] 11. WhatsApp channel: Cloud API adapter, template messages and 24-hour window handling, media attachments, delivery receipts via webhook
 - [x] 12. Inbound replies: WhatsApp webhook (signature verification, dedupe), match reply to client and latest session, store text/media, STOP/opt-out handling
-- [ ] 13. Trainer inbox: threaded conversation per client, unread counts, reply from the platform, notify trainer (push/email) on new client reply
+- [x] 13. Trainer inbox: threaded conversation per client, unread counts, reply from the platform, notify trainer (push/email) on new client reply
 - [ ] 14. Dispatcher: Vercel Cron route that sends due sessions, exactly-once under concurrency, quotas per trainer, observability
 - [ ] 15. Client experience: client web/PWA view of today's plan, mark done, quick reply, history; works offline for the current plan
 - [ ] 16. Adherence and progress: completion tracking, streaks, weight/measurements log, trainer dashboard per client
