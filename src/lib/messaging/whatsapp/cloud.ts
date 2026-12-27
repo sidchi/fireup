@@ -6,6 +6,7 @@
  * mean putting a client's plan on a URL anyone could open.
  */
 import { type ChannelProvider, type FailureKind, type MediaFile, ProviderError } from "../provider";
+import type { MediaSource } from "./media";
 import { TEMPLATE_LANGUAGE, isWhatsAppImage } from "./templates";
 
 export const DEFAULT_API_VERSION = "v27.0";
@@ -173,6 +174,84 @@ export function createCloudCodeSender(config: CloudConfig, templateName: string)
           ],
         },
       });
+    },
+  };
+}
+
+/** Meta serves media from its own hosts. The token is never sent anywhere else. */
+const MEDIA_HOSTS = [".facebook.com", ".fbsbx.com", ".fbcdn.net", ".whatsapp.net"];
+
+const isMetaUrl = (value: string) => {
+  try {
+    const { protocol, hostname } = new URL(value);
+    return protocol === "https:" && MEDIA_HOSTS.some((host) => hostname.endsWith(host));
+  } catch {
+    return false;
+  }
+};
+
+/** Reads at most `maxBytes`, whatever the headers claim. */
+async function readCapped(response: Response, maxBytes: number): Promise<Uint8Array<ArrayBuffer>> {
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  const reader = response.body?.getReader();
+  for (;;) {
+    const { done, value } = (await reader?.read()) ?? { done: true, value: undefined };
+    if (done || !value) break;
+    size += value.byteLength;
+    if (size > maxBytes) {
+      await reader?.cancel();
+      throw new ProviderError("permanent", "too-large");
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return bytes;
+}
+
+/**
+ * Files clients send. Meta gives an id in the webhook; the id resolves to a short-lived URL,
+ * which needs the same token.
+ */
+export function createCloudMediaSource(config: CloudConfig): MediaSource {
+  const { accessToken, phoneNumberId, apiVersion = DEFAULT_API_VERSION } = config;
+  const request = config.fetch ?? fetch;
+  const get = async (url: string) => {
+    let response: Response;
+    try {
+      response = await request(url, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+    } catch {
+      throw new ProviderError("transient", "network");
+    }
+    if (!response.ok) throw await failure(response);
+    return response;
+  };
+
+  return {
+    async download(mediaId, maxBytes) {
+      const id = encodeURIComponent(mediaId);
+      const lookup = await get(
+        `https://graph.facebook.com/${apiVersion}/${id}?phone_number_id=${phoneNumberId}`,
+      );
+      const { url } = ((await lookup.json().catch(() => null)) ?? {}) as { url?: unknown };
+      if (typeof url !== "string" || !isMetaUrl(url)) {
+        throw new ProviderError("transient", "no-media-url");
+      }
+      const file = await get(url);
+      try {
+        return await readCapped(file, maxBytes);
+      } catch (error) {
+        if (error instanceof ProviderError) throw error;
+        throw new ProviderError("transient", "network");
+      }
     },
   };
 }

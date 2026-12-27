@@ -561,7 +561,16 @@ model Reply {
   /// Providers redeliver webhooks; this makes storing a reply idempotent.
   providerMessageId String    @unique
   body              String?
+  /// Storage key of a downloaded file, never a public URL.
   mediaKey          String?
+  /// Meta's id for a file not downloaded yet. Cleared once it is stored or given up on.
+  providerMediaId   String?
+  /// The type the stored bytes declare, not what the sender claimed.
+  mediaContentType  String?
+  mediaFileName     String?
+  mediaSizeBytes    Int?
+  /// A short machine code for why a file is missing.
+  mediaError        String?
   receivedAt        DateTime  @default(now())
   /// Null until the trainer has seen it.
   readAt            DateTime?

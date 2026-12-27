@@ -86,7 +86,14 @@ export async function optOutChannel(
       where: { id: channelId, optedOutAt: null },
       data: { optedOutAt: now },
     });
-    if (count === 0) return false;
+    if (count === 0) {
+      // Already opted out. Remember the latest request, so that an older START cannot undo it.
+      await tx.channel.updateMany({
+        where: { id: channelId, optedOutAt: { lt: now } },
+        data: { optedOutAt: now },
+      });
+      return false;
+    }
 
     const events = await tx.consentEvent.findMany({
       where: { channelId },
@@ -104,6 +111,47 @@ export async function optOutChannel(
         channelId,
         action: "REVOKED",
         source,
+        policyVersion: CONSENT_POLICY_VERSION,
+        at: now,
+      });
+    }
+    return true;
+  });
+}
+
+/**
+ * Undoes a STOP (the client wrote START): clears the opt-out and restores the consents that a
+ * keyword withdrew. Consent withdrawn any other way stays withdrawn. `sentAt` is when the client
+ * asked: a START older than the opt-out, delivered late, changes nothing.
+ */
+export async function optInChannel(
+  prisma: PrismaClient,
+  channelId: string,
+  sentAt: Date,
+  now: Date = new Date(),
+): Promise<boolean> {
+  return prisma.$transaction(async (tx) => {
+    const { count } = await tx.channel.updateMany({
+      where: { id: channelId, optedOutAt: { lte: sentAt } },
+      data: { optedOutAt: null },
+    });
+    if (count === 0) return false;
+
+    const events = await tx.consentEvent.findMany({
+      where: { channelId },
+      orderBy: [{ createdAt: "desc" }, { action: "desc" }],
+      select: { clientProfileId: true, action: true, source: true },
+    });
+    const seen = new Set<string>();
+    for (const { clientProfileId, action, source } of events) {
+      if (seen.has(clientProfileId)) continue;
+      seen.add(clientProfileId);
+      if (action !== "REVOKED" || source !== "INBOUND_KEYWORD") continue;
+      await recordConsent(tx, {
+        clientProfileId,
+        channelId,
+        action: "GRANTED",
+        source: "INBOUND_KEYWORD",
         policyVersion: CONSENT_POLICY_VERSION,
         at: now,
       });

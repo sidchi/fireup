@@ -89,6 +89,64 @@ Point the app's WhatsApp webhook at `<origin>/api/webhooks/whatsapp`, subscribed
 - Statuses move a message forward only: redelivered and out-of-order events change nothing.
 - Events for another phone number id are ignored.
 
+## Replies
+
+```mermaid
+flowchart TD
+  M[Inbound message, signature verified] --> D{Stored already?}
+  D -- yes --> I[Ignore: a redelivery]
+  D -- no --> K{STOP or START?}
+  K --> C[Apply to the number] --> W{Whose is it?}
+  K -- neither --> W
+  W -- quoted one of ours --> P[That message's client and session]
+  W -- otherwise --> L[Whoever last sent before they wrote]
+  W -- never sent --> O[Their only trainer, else nobody]
+```
+
+- **What is stored:** text, captions, button and list choices, reactions, photos, documents, voice
+  notes and short videos. Locations and contact cards are not kept; the trainer sees that
+  something arrived.
+- **One trainer only.** All trainers share the business number, so a reply is stored for one
+  relationship, never copied to both. With two trainers and nothing to go on, it is not stored.
+- **Verified numbers only.** Anything from a number nobody has proven is theirs is dropped.
+- **Limits per number, per day:** 500 replies and 30 files.
+
+### STOP and START
+
+The message must be the keyword alone (`STOP`, `STOP ALL`, `UNSUBSCRIBE`, `OPT OUT`), so "stop
+the squats" reaches the trainer.
+
+- `STOP` opts the number out for **every** trainer and records the withdrawal of consent. Queued
+  messages are blocked when the worker reaches them.
+- `START` (or `UNSTOP`) restores only what a keyword withdrew. Consent withdrawn another way
+  stays withdrawn.
+- A redelivered `STOP` does not undo a later `START`, and a `START` written before the latest
+  `STOP` but delivered after it changes nothing.
+
+### Files
+
+Meta's webhook carries only a media id. The reply is stored and Meta answered first; the file is
+downloaded afterwards (`whatsapp/media.ts`).
+
+- The type is read from the first bytes, not from what was declared. Only images, PDF, audio and
+  MP4 or 3GP video are kept, up to 16 MB.
+- The access token is sent only to Meta's own hosts.
+- Files go to the private [file store](plans.md) under random keys.
+- A download that fails for a passing reason stays waiting (`providerMediaId` set);
+  `fetchReplyMedia` without ids retries them. Nothing schedules that yet (roadmap item 14).
+
+### Trying it locally
+
+```bash
+export WHATSAPP_APP_SECRET=local-secret
+npm run dev
+# in another shell, with the same variable set
+npm run whatsapp:reply -- +447700900001 "Done for today"
+```
+
+The number must belong to a verified client. Without Meta credentials, files are noted but not
+downloaded.
+
 ## Set-up
 
 | Variable                   | What                                                   |
@@ -104,8 +162,11 @@ This needs a Meta Business account, a verified number and the four approved temp
 ## Limitations
 
 - Nothing here has run against Meta's servers: tests use a fake Graph API.
-- Replies are not stored and STOP is not acted on yet. Both are roadmap item 12, which must land
-  before real clients are messaged.
+- `STOP` gets no confirmation message back, and templates mention `STOP` but not `START`.
+- A reply that quotes nothing goes to whoever wrote last, which can be the wrong one of a
+  client's two trainers.
+- Stored files are not shown yet (roadmap item 13), and account deletion must remove them
+  (item 19).
 - Numbers are matched exactly. Meta reports some countries' numbers (Argentina, Mexico, Brazil)
   in a slightly different form, and can omit the number for users with a WhatsApp username; such
   a client looks as if they have not written, so they get templates.
