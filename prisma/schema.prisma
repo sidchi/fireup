@@ -249,18 +249,20 @@ model InviteVerification {
 
 /// An address a person can be reached on. Belongs to the person, not to a trainer.
 model Channel {
-  id         String      @id @default(cuid())
-  userId     String
-  type       ChannelType
+  id            String      @id @default(cuid())
+  userId        String
+  type          ChannelType
   /// Lower-cased email address, or E.164 phone number.
-  address    String
-  verifiedAt DateTime?
+  address       String
+  verifiedAt    DateTime?
   /// Set by STOP or unsubscribe. Blocks every trainer's messages until the person opts back in.
-  optedOutAt DateTime?
+  optedOutAt    DateTime?
   /// Set when mail to the address was permanently refused. Cleared by verifying it again.
-  bouncedAt  DateTime?
-  createdAt  DateTime    @default(now())
-  updatedAt  DateTime    @updatedAt
+  bouncedAt     DateTime?
+  /// WhatsApp: when the person last wrote to us. Opens the 24-hour window for free-form messages.
+  lastInboundAt DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
 
   user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   consentEvents ConsentEvent[]
@@ -508,6 +510,13 @@ model Message {
   body              String
   /// Email only: the HTML alternative to `body`. Stored so that every retry sends the same bytes.
   html              String?
+  /// WhatsApp only: the approved template to use outside the 24-hour window.
+  templateName      String?
+  /// Its body variables, as a JSON array of strings.
+  templateParams    String?
+  /// WhatsApp only: a file to send along. Not a foreign key: if the file is removed, the
+  /// message fails instead of going out without it.
+  mediaAttachmentId String?
   status            MessageStatus @default(QUEUED)
   /// Sends tried since it was last queued.
   attempts          Int           @default(0)

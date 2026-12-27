@@ -1,6 +1,7 @@
 /** Queues the email for one date of a session. The dispatcher (roadmap item 14) calls this. */
 import type { PrismaClient } from "@/generated/prisma/client";
 
+import { findPlanOccurrence } from "../plan-occurrence";
 import { type EnqueueResult, enqueueMessage } from "../queue";
 import { renderPlanEmail } from "./render";
 import { type LinkConfig, unsubscribeLinks } from "./unsubscribe";
@@ -19,27 +20,7 @@ export async function enqueuePlanEmail(
   links: LinkConfig,
   now: Date = new Date(),
 ): Promise<PlanEmailResult> {
-  const occurrence = await prisma.occurrence.findUnique({
-    where: { id: occurrenceId, session: { plan: { clientProfile: { trainerId } } } },
-    include: {
-      session: {
-        include: {
-          items: { orderBy: { position: "asc" } },
-          attachments: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] },
-          plan: {
-            include: {
-              clientProfile: {
-                include: {
-                  trainer: true,
-                  user: { include: { channels: { where: { type: "EMAIL" } } } },
-                },
-              },
-            },
-          },
-        },
-      },
-    },
-  });
+  const occurrence = await findPlanOccurrence(prisma, trainerId, occurrenceId, "EMAIL");
   if (!occurrence) return { outcome: "not-found" };
 
   const idempotencyKey = `occurrence:${occurrence.id}:EMAIL`;

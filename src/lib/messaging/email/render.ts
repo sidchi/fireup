@@ -2,6 +2,8 @@
  * The plan email, as plain text and HTML. A pure function of its input: the result is stored
  * with the queued message, so retries send exactly what was first composed.
  */
+import { formatWhen } from "../format";
+
 export type PlanEmailContent = {
   businessName: string;
   tagline: string | null;
@@ -30,19 +32,6 @@ export const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (c) => EN
 
 /** A header value must be one line. */
 const oneLine = (value: string) => value.replace(/\s+/g, " ").trim();
-
-function formatWhen(startsAt: Date, timeZone: string): string {
-  return new Intl.DateTimeFormat("en-GB", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-    timeZone,
-    timeZoneName: "short",
-  }).format(startsAt);
-}
 
 export function renderPlanEmail(content: PlanEmailContent): RenderedEmail {
   const { businessName, tagline, clientName, sessionTitle, items, files, unsubscribeUrl } = content;

@@ -1,7 +1,6 @@
 /**
  * What an invite sends: the link, and the one-time codes. Email goes through the Mailer. WhatsApp
- * codes go through `WhatsAppCodeSender`, which is a local simulator until the Cloud API adapter
- * arrives (roadmap item 11).
+ * codes go through `WhatsAppCodeSender`: the Cloud API when configured, a local simulator if not.
  */
 import { randomUUID } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
@@ -9,6 +8,9 @@ import path from "node:path";
 
 import { DEFAULT_OUTBOX_DIR } from "@/lib/mail/create";
 import type { Email, Mailer } from "@/lib/mail/mailer";
+import { createCloudCodeSender } from "@/lib/messaging/whatsapp/cloud";
+import { cloudConfig } from "@/lib/messaging/whatsapp/config";
+import { CODE_TEMPLATE } from "@/lib/messaging/whatsapp/templates";
 
 import { CODE_MAX_AGE_MS } from "./code";
 
@@ -28,10 +30,12 @@ export function createWhatsAppSimulator(dir: string): WhatsAppCodeSender {
   };
 }
 
-/** Like `createMailer`: the simulator never runs on a deployment. */
+/** Like `createMailer`: the Cloud API when configured; the simulator never runs on a deployment. */
 export function createWhatsAppCodeSender(
   env: Record<string, string | undefined>,
 ): WhatsAppCodeSender {
+  const config = cloudConfig(env);
+  if (config) return createCloudCodeSender(config, CODE_TEMPLATE);
   const dir = env.EMAIL_OUTBOX_DIR;
   if (!env.VERCEL && (dir || env.NODE_ENV !== "production")) {
     return createWhatsAppSimulator(dir || DEFAULT_OUTBOX_DIR);

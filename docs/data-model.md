@@ -39,7 +39,8 @@ Two different questions are stored separately.
 
 - **Can this address be reached at all?** `Channel` belongs to the person: `verifiedAt` (OTP or
   magic link), `optedOutAt` (STOP, unsubscribe or a spam complaint, which silences every trainer)
-  and `bouncedAt` (mail to it was permanently refused).
+  `bouncedAt` (mail to it was permanently refused). On WhatsApp, `lastInboundAt` records when
+  the person last wrote, which opens the [24-hour window](whatsapp.md#the-24-hour-window).
 - **May this trainer use it?** `ConsentEvent` is an append-only log per client profile and channel.
   The latest event wins, and a tie goes to the revocation.
 

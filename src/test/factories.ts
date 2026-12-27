@@ -44,3 +44,27 @@ export async function createConsentedPair(prisma: PrismaClient) {
   });
   return pair;
 }
+
+/** Counts through Ofcom's fictional mobile range, +447700 900000 to 900999. */
+let phones = 0;
+
+/** `createConsentedPair` for a verified WhatsApp channel. */
+export async function createWhatsAppPair(prisma: PrismaClient) {
+  const pair = await createPair(prisma);
+  const channel = await prisma.channel.create({
+    data: {
+      userId: pair.user.id,
+      type: "WHATSAPP",
+      address: `+447700900${String(phones++ % 1000).padStart(3, "0")}`,
+      verifiedAt: new Date("2026-01-01T00:00:00Z"),
+    },
+  });
+  await recordConsent(prisma, {
+    clientProfileId: pair.client.id,
+    channelId: channel.id,
+    action: "GRANTED",
+    source: "SETTINGS",
+    policyVersion: "test-1",
+  });
+  return { ...pair, channel };
+}

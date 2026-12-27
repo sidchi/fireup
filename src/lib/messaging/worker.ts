@@ -8,14 +8,25 @@
  * - **Failure is only the lease holder's to record.**
  * - **Unknown outcomes** are repeated only through an idempotent provider. Otherwise the
  *   message is dead-lettered: a missing plan can be resent, a duplicate cannot be unsent.
+ * - **The WhatsApp window is judged at send time:** free-form text inside it, the stored
+ *   template outside it. A message with neither option open fails.
  */
 import { randomUUID } from "node:crypto";
 
 import type { Message, PrismaClient } from "@/generated/prisma/client";
-import type { MessageStatus } from "@/generated/prisma/enums";
+import type { ChannelType, MessageStatus } from "@/generated/prisma/enums";
 import { sendBlockReason } from "@/lib/consent";
+import type { FileStore } from "@/lib/files/store";
 
-import { type ChannelProvider, type ChannelProviders, ProviderError } from "./provider";
+import {
+  type ChannelProvider,
+  type ChannelProviders,
+  type MediaFile,
+  ProviderError,
+  type TemplateUse,
+} from "./provider";
+import { TEMPLATE_LANGUAGE } from "./whatsapp/templates";
+import { isWindowOpen } from "./whatsapp/window";
 
 export const MAX_ATTEMPTS = 5;
 /** Longer than any adapter's request timeout, so a live worker keeps its message. */
@@ -37,6 +48,8 @@ export type WorkerOptions = {
   providers: ChannelProviders;
   /** The one-click unsubscribe address for an email channel. Required, so no caller forgets it. */
   unsubscribeUrl: (channelId: string) => string;
+  /** Where the files sent over WhatsApp are read from. */
+  files: FileStore;
   /** Most messages to handle in this run. */
   limit?: number;
   now?: () => Date;
@@ -101,12 +114,56 @@ async function release(
   });
 }
 
+/** Where one message is going, and what the channel says about how it may go. */
+type Destination = {
+  type: ChannelType;
+  address: string;
+  lastInboundAt: Date | null;
+  unsubscribeUrl: string | null;
+};
+
+/** The template to send instead of the body: only for WhatsApp with the window closed. */
+function templateFor(message: Message, to: Destination, now: Date): TemplateUse | null {
+  if (to.type !== "WHATSAPP" || isWindowOpen(to.lastInboundAt, now)) return null;
+  // Meta would refuse free-form text now, so without a template there is nothing to send.
+  if (!message.templateName) throw new ProviderError("permanent", "window-closed");
+  return {
+    name: message.templateName,
+    language: TEMPLATE_LANGUAGE,
+    params: JSON.parse(message.templateParams ?? "[]") as string[],
+  };
+}
+
+async function readMedia(
+  prisma: PrismaClient,
+  files: FileStore,
+  attachmentId: string | null,
+): Promise<MediaFile | null> {
+  if (!attachmentId) return null;
+  // Nothing has been sent yet, so a storage or database hiccup is safe to retry.
+  const unavailable = () => new ProviderError("transient", "media-unavailable");
+  let found;
+  try {
+    const attachment = await prisma.attachment.findUnique({ where: { id: attachmentId } });
+    const stored = attachment && (await files.get(attachment.storageKey));
+    found = stored && {
+      bytes: new Uint8Array(await new Response(stored).arrayBuffer()),
+      contentType: attachment.contentType,
+      fileName: attachment.fileName,
+    };
+  } catch {
+    throw unavailable();
+  }
+  if (!found) throw new ProviderError("permanent", "media-gone");
+  return found;
+}
+
 async function deliver(
   prisma: PrismaClient,
   claim: Claim,
   provider: ChannelProvider,
-  to: { address: string; unsubscribeUrl: string | null },
-  { now, random }: Required<Pick<WorkerOptions, "now" | "random">>,
+  to: Destination,
+  { now, random, files }: Required<Pick<WorkerOptions, "now" | "random" | "files">>,
 ): Promise<keyof RunSummary> {
   const { message, recovered } = claim;
   const giveUp = async (reason: string) => {
@@ -127,6 +184,8 @@ async function deliver(
 
   let providerMessageId: string;
   try {
+    const template = templateFor(message, to, now());
+    const media = await readMedia(prisma, files, message.mediaAttachmentId);
     ({ providerMessageId } = await provider.send({
       idempotencyKey: message.idempotencyKey,
       to: to.address,
@@ -134,6 +193,8 @@ async function deliver(
       body: message.body,
       html: message.html,
       unsubscribeUrl: to.unsubscribeUrl,
+      template,
+      media,
     }));
   } catch (error) {
     const known = error instanceof ProviderError;
@@ -173,7 +234,7 @@ export async function runDueMessages(
   prisma: PrismaClient,
   options: WorkerOptions,
 ): Promise<RunSummary> {
-  const { providers, unsubscribeUrl, limit = DEFAULT_LIMIT } = options;
+  const { providers, unsubscribeUrl, files, limit = DEFAULT_LIMIT } = options;
   const { now = () => new Date(), random = Math.random } = options;
   const summary: RunSummary = { sent: 0, retried: 0, failed: 0, dead: 0, blocked: 0 };
   for (let handled = 0; handled < limit; handled += 1) {
@@ -181,13 +242,14 @@ export async function runDueMessages(
     if (!claim) break;
     const channel = await prisma.channel.findUniqueOrThrow({
       where: { id: claim.message.channelId },
-      select: { type: true, address: true },
+      select: { type: true, address: true, lastInboundAt: true },
     });
     const to = {
-      address: channel.address,
+      ...channel,
       unsubscribeUrl: channel.type === "EMAIL" ? unsubscribeUrl(claim.message.channelId) : null,
     };
-    const outcome = await deliver(prisma, claim, providers[channel.type], to, { now, random });
+    const provider = providers[channel.type];
+    const outcome = await deliver(prisma, claim, provider, to, { now, random, files });
     summary[outcome] += 1;
   }
   return summary;

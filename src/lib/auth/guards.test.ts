@@ -89,6 +89,8 @@ describe("every route is guarded or explicitly public", () => {
     "api/unsubscribe/[token]/route.ts",
     // Called by Resend: the signature is checked instead.
     "api/webhooks/resend/route.ts",
+    // Called by Meta: the signature (or, to set it up, the verify token) is checked instead.
+    "api/webhooks/whatsapp/route.ts",
   ];
   const appDir = fileURLToPath(new URL("../../app", import.meta.url));
   const routes = readdirSync(appDir, { recursive: true, encoding: "utf8" })

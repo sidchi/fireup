@@ -9,6 +9,8 @@ const message = {
   body: "Squats",
   html: "<p>Squats</p>",
   unsubscribeUrl: "https://app.example.com/api/unsubscribe/token",
+  template: null,
+  media: null,
 };
 
 const provider = (request: typeof fetch) =>
