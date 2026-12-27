@@ -10,8 +10,8 @@ is synthetic.
 **Status:** early. The app scaffold, offline shell, data model, sign-in with roles, trainer
 onboarding, client invites, the content library, the plan builder, scheduling, the message queue,
 the email and WhatsApp channels, inbound replies, the trainer inbox and the dispatcher that sends
-plans on time, the client's own view, adherence and progress tracking, and the admin area are in
-place; billing is next. See the [roadmap](ROADMAP.md).
+plans on time, the client's own view, adherence and progress tracking, the admin area and billing are in
+place; privacy and data rights are next. See the [roadmap](ROADMAP.md).
 
 ## Quick start
 
@@ -80,6 +80,7 @@ docs/            design notes
 - [Client view: today's plan, marking done, messages and offline](docs/client.md)
 - [Adherence, streaks and measurements](docs/progress.md)
 - [Administration: suspension, quotas, delivery health and the audit log](docs/admin.md)
+- [Billing: plans, Stripe test mode and the simulator](docs/billing.md)
 - [Installable web app and offline behaviour](docs/pwa.md)
 
 ## Deploying
@@ -95,6 +96,8 @@ migrations, so give preview deployments their own database or Neon branch.
 
 Plans are sent by the [dispatcher](docs/dispatch.md): set `CRON_SECRET`, and have it called every
 five minutes. The cron in `vercel.json` is daily, the most a Hobby plan allows.
+
+Paid plans are optional: see [billing set-up](docs/billing.md#set-up).
 
 ## License
 

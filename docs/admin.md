@@ -42,7 +42,8 @@ removing each other at the same instant could leave none; `ADMIN_EMAILS` then wo
 ## Tiers and quotas
 
 Changing the tier resets the monthly quota to what it includes (Free 500, Pro 5000). The quota
-can then be overridden, up to 100,000. Payment (roadmap item 18) will change the tier.
+can then be overridden, up to 100,000. [Billing](billing.md) changes the tier when a subscription starts or ends; each such change is in
+the audit log under "Billing".
 
 ## Delivery problems
 
