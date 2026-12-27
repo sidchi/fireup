@@ -28,9 +28,17 @@ export function hashInviteToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }
 
-/** An invite that can still be accepted: not accepted, not revoked, not expired. */
+/**
+ * An invite that can still be accepted: not accepted, not revoked, not expired, and from a
+ * trainer who is not suspended.
+ */
 export function openInvite(now: Date): Prisma.InviteWhereInput {
-  return { acceptedAt: null, revokedAt: null, expiresAt: { gt: now } };
+  return {
+    acceptedAt: null,
+    revokedAt: null,
+    expiresAt: { gt: now },
+    trainer: { user: { suspendedAt: null } },
+  };
 }
 
 export type NewInvite = { name: string; email: string | null; phone: string | null };

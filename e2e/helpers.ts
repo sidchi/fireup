@@ -35,7 +35,7 @@ export async function requestLink(page: Page, address: string) {
   await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
 }
 
-/** Signs up and completes onboarding, ending on the trainer home page. */
+/** Signs up and completes onboarding, ending on the trainer home page. Resolves to the address. */
 export async function signInNewTrainer(page: Page) {
   const address = `trainer-${randomUUID()}@example.com`;
   await page.goto("/signin?callbackUrl=%2Ftrainer");
@@ -44,6 +44,7 @@ export async function signInNewTrainer(page: Page) {
   await page.getByLabel("Business name").fill("Priya Fitness (demo)");
   await page.getByRole("button", { name: "Finish setup" }).click();
   await expect(page.getByRole("region", { name: "Your profile" })).toBeVisible();
+  return address;
 }
 
 /**

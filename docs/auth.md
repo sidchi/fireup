@@ -56,8 +56,8 @@ scoped to their own `ClientProfile`s (see the [data model](data-model.md)).
 
 Set `ADMIN_EMAILS` and sign in with one of those addresses. That account becomes the admin if no
 admin exists yet; afterwards the variable does nothing. Use an address that is not also a trainer or
-client, because such accounts are never promoted. Managing further admins belongs to the admin area
-(item 17).
+client, because such accounts are never promoted. Further admins are managed in the
+[admin area](admin.md#roles), where accounts can also be suspended.
 
 ## Email
 

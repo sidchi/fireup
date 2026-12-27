@@ -2,7 +2,7 @@
  * Putting messages on the queue, and taking dead letters off it. The queue is the `Message`
  * table; `worker.ts` sends what is on it.
  */
-import type { Message, PrismaClient } from "@/generated/prisma/client";
+import type { Message, Prisma, PrismaClient } from "@/generated/prisma/client";
 import { type SendBlockReason, sendBlockReason } from "@/lib/consent";
 
 /**
@@ -132,7 +132,7 @@ export async function enqueueMessage(
  * this trainer's or is not dead.
  */
 export async function requeueMessage(
-  prisma: PrismaClient,
+  prisma: Prisma.TransactionClient,
   trainerId: string,
   messageId: string,
   now: Date = new Date(),

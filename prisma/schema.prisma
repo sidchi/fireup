@@ -76,6 +76,31 @@ enum MeasurementSource {
   TRAINER
 }
 
+/// Why an admin suspended an account. A fixed list, so that no free text about a person is kept.
+enum SuspensionReason {
+  SPAM
+  ABUSE
+  PAYMENT
+  SECURITY
+  OTHER
+}
+
+/// What a trainer pays for. Sets the starting monthly quota; see docs/admin.md.
+enum SubscriptionTier {
+  FREE
+  PRO
+}
+
+enum AuditAction {
+  USER_SUSPENDED
+  USER_UNSUSPENDED
+  ADMIN_GRANTED
+  ADMIN_REVOKED
+  TIER_CHANGED
+  QUOTA_CHANGED
+  MESSAGE_RETRIED
+}
+
 /// The life of an outbound message. See docs/messaging.md for the transitions.
 enum MessageStatus {
   QUEUED
@@ -94,17 +119,20 @@ enum MessageStatus {
 
 /// A person who can sign in. Deleting a user removes everything that is theirs.
 model User {
-  id              String    @id @default(cuid())
+  id              String            @id @default(cuid())
   /// Lower-cased before it is stored. Null for a client who only uses WhatsApp.
-  email           String?   @unique
+  email           String?           @unique
   /// Set the first time a sign-in proves the person controls `email`.
   emailVerifiedAt DateTime?
   name            String
   role            UserRole
   /// IANA name, e.g. "Asia/Kolkata".
-  timeZone        String    @default("UTC")
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  timeZone        String            @default("UTC")
+  /// Set by an admin. A suspended account is signed out and sends and receives no messages.
+  suspendedAt     DateTime?
+  suspendedReason SuspensionReason?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
 
   trainerProfile TrainerProfile?
   /// One per trainer this person is a client of.
@@ -151,21 +179,22 @@ model RateLimitWindow {
 }
 
 model TrainerProfile {
-  id                  String    @id @default(cuid())
-  userId              String    @unique
+  id                  String           @id @default(cuid())
+  userId              String           @unique
   businessName        String
   specialty           Specialty
   /// Shown to clients under the business name.
   tagline             String?
   /// "#rrggbb", checked on save to be readable with white text.
-  brandColor          String    @default("#c2410c")
+  brandColor          String           @default("#c2410c")
   /// Email the trainer when a client writes. See docs/inbox.md.
-  replyEmails         Boolean   @default(true)
-  /// Plan messages the dispatcher may queue per calendar month (UTC). Plans and billing
-  /// (roadmap items 17 and 18) will set it. See docs/dispatch.md.
-  monthlyMessageQuota Int       @default(500)
-  createdAt           DateTime  @default(now())
-  updatedAt           DateTime  @updatedAt
+  replyEmails         Boolean          @default(true)
+  subscriptionTier    SubscriptionTier @default(FREE)
+  /// Plan messages the dispatcher may queue per calendar month (UTC). Changing the tier resets
+  /// it, and an admin may override it. See docs/dispatch.md.
+  monthlyMessageQuota Int              @default(500)
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
 
   user          User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   clients       ClientProfile[]
@@ -470,20 +499,20 @@ model Schedule {
 
 /// One date a session happens on. Written ahead over a rolling window.
 model Occurrence {
-  id        String           @id @default(cuid())
-  sessionId String
+  id          String           @id @default(cuid())
+  sessionId   String
   /// The date the rule produced it for. It stays when the occurrence is moved, so the rule
   /// does not produce that date again.
-  slotDate  String
+  slotDate    String
   /// UTC instant.
-  startsAt  DateTime
-  status    OccurrenceStatus @default(SCHEDULED)
+  startsAt    DateTime
+  status      OccurrenceStatus @default(SCHEDULED)
   /// The trainer changed this date's time.
-  moved     Boolean          @default(false)
+  moved       Boolean          @default(false)
   /// When the client marked it done. Set exactly while `status` is COMPLETED.
   completedAt DateTime?
-  createdAt DateTime         @default(now())
-  updatedAt DateTime         @updatedAt
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
 
   session    Session    @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   dispatches Dispatch[]
@@ -661,4 +690,20 @@ model Measurement {
 
   /// Saving a day again replaces its value.
   @@unique([clientProfileId, metric, date])
+}
+
+/// Append-only record of what admins did. No foreign keys: the history must outlive the
+/// accounts it mentions, so it holds ids and machine codes only, never names or content.
+model AuditEvent {
+  id           String      @id @default(cuid())
+  actorId      String
+  action       AuditAction
+  /// The account acted on.
+  targetUserId String
+  /// Machine-made, e.g. "500 -> 2000" or "SPAM".
+  detail       String?
+  createdAt    DateTime    @default(now())
+
+  @@index([createdAt])
+  @@index([targetUserId, createdAt])
 }

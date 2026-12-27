@@ -32,6 +32,7 @@ const STATUSES = {
 
 const UNAVAILABLE: Record<NonNullable<ReplyOption["unavailable"]>, string> = {
   WINDOW_CLOSED: "free-form replies are allowed only for 24 hours after they write to you.",
+  SUSPENDED: "Messaging is unavailable for this account.",
   OPTED_OUT: "they have opted out.",
   BOUNCED: "their email address bounced.",
   NO_CONSENT: "they have not agreed to it, or have withdrawn.",

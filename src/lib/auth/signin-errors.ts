@@ -4,6 +4,7 @@ const MESSAGES: Record<string, string> = {
   Verification: "That sign-in link has expired or was already used. Request a new one.",
   OAuthAccountNotLinked:
     "This email already has an account. Sign in with an email link instead of Google.",
+  Suspended: "This account has been suspended. Contact whoever runs this service.",
   AccessDenied: "We could not sign you in with that account.",
   EmailSignin: "We could not send the email. Check the address and try again.",
 };

@@ -10,7 +10,10 @@ export type CurrentUser = {
 
 export type AccessDecision = "allowed" | "unauthenticated" | "forbidden";
 
-/** The signed-in user as the database knows them now, or null. A deleted user is signed out. */
+/**
+ * The signed-in user as the database knows them now, or null. A deleted or suspended user is
+ * signed out.
+ */
 export async function findCurrentUser(
   prisma: PrismaClient,
   session: { user?: { id?: string } } | null,
@@ -18,7 +21,7 @@ export async function findCurrentUser(
   const id = session?.user?.id;
   if (!id) return null;
   return prisma.user.findUnique({
-    where: { id },
+    where: { id, suspendedAt: null },
     select: { id: true, name: true, email: true, role: true },
   });
 }

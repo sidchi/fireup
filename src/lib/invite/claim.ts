@@ -215,7 +215,7 @@ async function accept(
 /**
  * The account the proven addresses belong to, or a new one. Null when they cannot safely be
  * joined to what exists:
- * - they belong to two accounts, or to a trainer or admin;
+ * - they belong to two accounts, to a trainer or admin, or to a suspended account;
  * - an address would be added to, or replaced on, an account without proving every address it
  *   already has. Phone numbers get reassigned, so one old number must not open an account.
  */
@@ -249,7 +249,7 @@ async function findOrCreateClient(
   }
 
   const [user, ...others] = matches;
-  if (!user || others.length > 0 || user.role !== "CLIENT") return null;
+  if (!user || others.length > 0 || user.role !== "CLIENT" || user.suspendedAt) return null;
 
   const has = new Set(user.channels.map(({ type, address }) => `${type}:${address}`));
   if (user.email) has.add(`EMAIL:${user.email}`);
