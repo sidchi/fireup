@@ -52,7 +52,8 @@ workout stays unsent.
 
 ## Quotas
 
-Each trainer has `monthlyMessageQuota` (default 500) plan messages per calendar month, UTC. An
+Each trainer has `monthlyMessageQuota` (default 500, set by an [admin](admin.md#tiers-and-quotas))
+plan messages per calendar month, UTC. An
 email costs 1. WhatsApp costs 1 plus 1 per attached file, and a plan is charged whole or not at
 all. Clients who have not consented or have opted out cost nothing. The count is shown on the
 trainer's home page. Replies typed in the inbox have their own [daily limit](inbox.md).
