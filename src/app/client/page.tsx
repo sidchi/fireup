@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { AreaShell } from "@/components/area-shell";
 import { DoneButton } from "@/components/done-button";
@@ -112,6 +113,12 @@ export default async function ClientHomePage() {
   return (
     <AreaShell title="Your plan" userName={user.name}>
       <SaveOfflinePlan plan={offlineCopy(plan)} />
+
+      <p className="mb-4">
+        <Link href="/client/progress" className="underline">
+          Your progress
+        </Link>
+      </p>
 
       <section aria-labelledby="today-heading">
         <h2 id="today-heading" className="text-xl font-semibold">

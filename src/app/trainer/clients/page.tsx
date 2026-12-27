@@ -95,6 +95,10 @@ export default async function ClientsPage() {
                 Plans<span className="sr-only"> for {client.name}</span>
               </Link>
               {" · "}
+              <Link href={`/trainer/clients/${client.id}/progress`} className="text-sm underline">
+                Progress<span className="sr-only"> of {client.name}</span>
+              </Link>
+              {" · "}
               <Link href={`/trainer/inbox/${client.id}`} className="text-sm underline">
                 Messages<span className="sr-only"> with {client.name}</span>
               </Link>

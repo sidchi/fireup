@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useId } from "react";
 
 import type { LibraryFormState } from "@/app/trainer/library/actions";
 import type { FieldSpec } from "@/lib/library/forms";
@@ -34,6 +34,8 @@ export function LibraryForm({
     saved: 0,
   });
   const onSubmit = useManualSubmit(formAction);
+  // Not from `label`: its spaces would split `aria-describedby` into several ids.
+  const formId = useId();
   const { values, errors } = state;
 
   return (
@@ -53,7 +55,7 @@ export function LibraryForm({
         </p>
       )}
       {fields.map((field) => {
-        const errorId = `${label}-${field.name}-error`;
+        const errorId = `${formId}-${field.name}-error`;
         const props = {
           name: field.name,
           defaultValue: values[field.name] ?? "",
@@ -80,6 +82,7 @@ export function LibraryForm({
               ) : (
                 <input
                   {...props}
+                  type={field.kind === "date" ? "date" : undefined}
                   inputMode={
                     field.kind === "number" ? "decimal" : field.kind === "url" ? "url" : undefined
                   }

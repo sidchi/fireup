@@ -62,6 +62,20 @@ enum SessionItemKind {
   NOTE
 }
 
+/// Body measurements a client or their trainer can log. Units are fixed per metric.
+enum MeasurementMetric {
+  WEIGHT
+  WAIST
+  HIPS
+  CHEST
+  BODY_FAT
+}
+
+enum MeasurementSource {
+  CLIENT
+  TRAINER
+}
+
 /// The life of an outbound message. See docs/messaging.md for the transitions.
 enum MessageStatus {
   QUEUED
@@ -202,6 +216,7 @@ model ClientProfile {
   plans         Plan[]
   messages      Message[]
   replies       Reply[]
+  measurements  Measurement[]
 
   @@unique([trainerId, userId])
   /// Target of composite foreign keys that tie a profile to its own user's channels.
@@ -625,4 +640,25 @@ model Reply {
   inReplyTo     Message?      @relation(fields: [inReplyToId], references: [id], onDelete: SetNull)
 
   @@index([clientProfileId, receivedAt])
+}
+
+/// One value of one metric on one day. It belongs to the relationship, not the person, so a
+/// client's trainer and dietitian each see only what was logged with them.
+model Measurement {
+  id              String            @id @default(cuid())
+  clientProfileId String
+  metric          MeasurementMetric
+  /// "YYYY-MM-DD" where the client is.
+  date            String
+  /// In tenths of the metric's unit (kg, cm or %), so that no float is stored.
+  valueTenths     Int
+  /// A trainer may change or delete only what a trainer recorded.
+  recordedBy      MeasurementSource
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  clientProfile ClientProfile @relation(fields: [clientProfileId], references: [id], onDelete: Cascade)
+
+  /// Saving a day again replaces its value.
+  @@unique([clientProfileId, metric, date])
 }

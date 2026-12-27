@@ -95,6 +95,20 @@ async function seedLibrary(
   });
 }
 
+/** A few weekly weigh-ins, only where there are none, so the progress pages have something. */
+async function seedMeasurements(prisma: PrismaClient, clientProfileId: string, now: Date) {
+  if ((await prisma.measurement.count({ where: { clientProfileId } })) > 0) return;
+  await prisma.measurement.createMany({
+    data: [724, 719, 721, 715].map((valueTenths, index, all) => ({
+      clientProfileId,
+      metric: "WEIGHT" as const,
+      date: new Date(now.getTime() - 7 * (all.length - index) * DAY_MS).toISOString().slice(0, 10),
+      valueTenths,
+      recordedBy: "TRAINER" as const,
+    })),
+  });
+}
+
 function upsertUser(
   prisma: PrismaClient,
   person: { name: string; email: string; timeZone: string },
@@ -136,6 +150,8 @@ async function seedRelationship(
       at: now,
     });
   }
+
+  await seedMeasurements(prisma, client.id, now);
 
   if (client.plans.length > 0) return;
   const startsAt = new Date(now.getTime() + DAY_MS);
