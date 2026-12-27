@@ -46,7 +46,10 @@ export async function signInNewTrainer(page: Page) {
   await expect(page.getByRole("region", { name: "Your profile" })).toBeVisible();
 }
 
-/** Invites a new client by email, accepts in a separate browser, and returns to the list. */
+/**
+ * Invites a new client by email, accepts in a separate browser, and returns to the list.
+ * Resolves to the client's address.
+ */
 export async function acceptInvite(page: Page, browser: Browser, name: string) {
   const email = `client-${randomUUID()}@example.com`;
   await page.goto("/trainer/clients");
@@ -67,4 +70,5 @@ export async function acceptInvite(page: Page, browser: Browser, name: string) {
   await expect(client.getByRole("heading", { name: "You're in" })).toBeVisible();
   await context.close();
   await page.reload();
+  return email;
 }

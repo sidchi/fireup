@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 
+import { SavedPlan } from "@/components/offline-plan";
+
 export const metadata: Metadata = { title: "Offline" };
 
 /** Served by the service worker when a page cannot be loaded. Must stay static. */
@@ -12,6 +14,7 @@ export default function OfflinePage() {
       <a href="" className="bg-brand mt-6 inline-block rounded-lg px-5 py-3 font-medium text-white">
         Try again
       </a>
+      <SavedPlan />
     </main>
   );
 }
