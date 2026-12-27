@@ -28,7 +28,7 @@ export default async function CalendarPage({
   ]);
   const prisma = getPrisma();
   const now = new Date();
-  // Until the dispatcher runs on a timer, looking at the calendar keeps weekly dates written.
+  // The dispatcher does this on a timer; doing it here too keeps the page right between runs.
   await extendSchedules(prisma, profile.id, now);
 
   const timeZone = profile.user.timeZone;

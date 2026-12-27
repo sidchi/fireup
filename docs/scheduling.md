@@ -12,7 +12,7 @@ flowchart LR
 
 - **Once** or **weekly**: chosen weekdays, every 1 to 4 weeks, with an optional last date.
 - Weekly dates are written **8 weeks** ahead. Opening the calendar or a session moves the window
-  on; the dispatcher (roadmap item 14) will do it on a timer.
+  on, and the [dispatcher](dispatch.md) does it on a timer.
 - One schedule per session. A client who trains on two different programmes has two sessions.
 
 ## Time zones and daylight saving

@@ -54,6 +54,8 @@ export type WorkerOptions = {
   only?: string[];
   /** Most messages to handle in this run. */
   limit?: number;
+  /** Claim nothing more from this moment on: for a caller with limited time to run. */
+  deadline?: Date;
   now?: () => Date;
   random?: () => number;
 };
@@ -241,10 +243,11 @@ export async function runDueMessages(
   prisma: PrismaClient,
   options: WorkerOptions,
 ): Promise<RunSummary> {
-  const { providers, unsubscribeUrl, files, only, limit = DEFAULT_LIMIT } = options;
+  const { providers, unsubscribeUrl, files, only, deadline, limit = DEFAULT_LIMIT } = options;
   const { now = () => new Date(), random = Math.random } = options;
   const summary: RunSummary = { sent: 0, retried: 0, failed: 0, dead: 0, blocked: 0 };
   for (let handled = 0; handled < limit; handled += 1) {
+    if (deadline && now() >= deadline) break;
     const claim = await claimNext(prisma, now(), only);
     if (!claim) break;
     const channel = await prisma.channel.findUniqueOrThrow({

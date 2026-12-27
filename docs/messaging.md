@@ -11,8 +11,8 @@ Every message to a client goes through one queue: the `Message` table. There is 
 | `simulator.ts` | Local providers that write JSON files                             |
 | `status.ts`    | Delivery reports from provider webhooks                           |
 
-Nothing calls the worker yet. The [email](email.md) and [WhatsApp](whatsapp.md) channels are in
-place; the cron dispatcher that queues due sessions and runs the worker is roadmap item 14.
+The [dispatcher](dispatch.md) queues due sessions and runs the worker on a timer. The channels
+are described in [email](email.md) and [WhatsApp](whatsapp.md).
 
 ## States
 
@@ -69,7 +69,7 @@ counts that are safe to log.
 
 - Messages are sent one at a time. That is plenty for the expected volume, and can become a few
   parallel workers without changing the claim.
-- There are no per-trainer quotas or provider rate limits yet (items 14 and 18).
+- There are no provider rate limits yet. Per-trainer quotas are the [dispatcher](dispatch.md)'s.
 - Dead letters have no screen yet (item 17).
 - An email delivery report that arrives before the send is recorded is dropped (bounces and
   complaints still apply to the address). The WhatsApp webhook does not have this gap.

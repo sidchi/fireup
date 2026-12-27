@@ -24,6 +24,9 @@ erDiagram
   ClientProfile ||--o{ Message : receives
   ClientProfile ||--o{ Reply : sends
   Message |o--o{ Reply : "answered by"
+  Occurrence ||--o{ Dispatch : "queued by"
+  TrainerProfile ||--o{ Dispatch : "is charged"
+  TrainerProfile ||--o{ MessageUsage : "uses per month"
 ```
 
 ## Tenancy

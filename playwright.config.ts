@@ -41,6 +41,7 @@ export default defineConfig({
       // Lets a spec play a client writing on WhatsApp.
       WHATSAPP_APP_SECRET: E2E_SECRET,
       ADMIN_EMAILS: E2E_ADMIN_EMAIL,
+      CRON_SECRET: E2E_SECRET,
       FILE_STORE_DIR: path.join(tmpdir(), "fireup-e2e-files"),
       // No calls to YouTube from tests.
       VIDEO_LOOKUP: "simulate",

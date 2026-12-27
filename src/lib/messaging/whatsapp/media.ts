@@ -80,13 +80,15 @@ async function fetchOne(
 
 /**
  * Downloads the files still waiting: those of `replyIds`, or the newest of all (for a scheduled
- * retry). Safe to run twice. Returns counts only, which are safe to log.
+ * retry). Safe to run twice. `keepGoing` lets a caller with limited time stop between files.
+ * Returns counts only, which are safe to log.
  */
 export async function fetchReplyMedia(
   prisma: PrismaClient,
   store: FileStore,
   source: MediaSource,
   replyIds?: string[],
+  keepGoing: () => boolean = () => true,
 ): Promise<MediaSummary> {
   const replies = await prisma.reply.findMany({
     where: { providerMediaId: { not: null }, ...(replyIds && { id: { in: replyIds } }) },
@@ -96,6 +98,7 @@ export async function fetchReplyMedia(
   });
   const summary: MediaSummary = { stored: 0, rejected: 0, pending: 0 };
   for (const reply of replies) {
+    if (!keepGoing()) break;
     const providerMediaId = reply.providerMediaId!;
     summary[await fetchOne(prisma, store, source, { ...reply, providerMediaId })] += 1;
   }

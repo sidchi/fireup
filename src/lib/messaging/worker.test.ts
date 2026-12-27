@@ -77,6 +77,21 @@ describe("the queue worker", () => {
       },
     });
 
+  it("claims nothing once its deadline has passed", async () => {
+    const { read } = await queue();
+
+    const summary = await runDueMessages(db.prisma, {
+      providers: { EMAIL: provider, WHATSAPP: provider },
+      unsubscribeUrl: () => "https://app.example.com/u",
+      files: createLocalFileStore("unused"),
+      now: () => new Date(time),
+      deadline: new Date(time),
+    });
+
+    expect(summary).toEqual(nothing);
+    expect(await read()).toMatchObject({ status: "QUEUED", attempts: 0 });
+  });
+
   it("sends a due message once, to the channel's address", async () => {
     const { channel, read } = await queue();
 

@@ -7,7 +7,7 @@
  * - a date the trainer skipped is never brought back by changing the schedule;
  * - `slotDate` is unique per session, so writing dates again can never duplicate one.
  */
-import type { PrismaClient, Schedule } from "@/generated/prisma/client";
+import type { Prisma, PrismaClient, Schedule } from "@/generated/prisma/client";
 import { ownSession } from "@/lib/plan/plans";
 
 import type { ScheduleInput } from "./forms";
@@ -132,17 +132,13 @@ async function topUp(prisma: PrismaClient, schedule: Schedule, now: Date): Promi
   });
 }
 
-/**
- * Moves the window of written dates forward for one trainer's weekly schedules, and returns how
- * many were added. Safe to call at any time; the dispatcher will call it for everyone.
- */
-export async function extendSchedules(
+async function extendWhere(
   prisma: PrismaClient,
-  trainerId: string,
+  where: Prisma.ScheduleWhereInput,
   now: Date,
 ): Promise<number> {
   const schedules = await prisma.schedule.findMany({
-    where: { frequency: "WEEKLY", session: ownSession(trainerId) },
+    where: { ...where, frequency: "WEEKLY" },
   });
   let added = 0;
   for (const schedule of schedules) {
@@ -154,6 +150,23 @@ export async function extendSchedules(
     }
   }
   return added;
+}
+
+/**
+ * Moves the window of written dates forward for one trainer's weekly schedules, and returns how
+ * many were added. Safe to call at any time.
+ */
+export function extendSchedules(
+  prisma: PrismaClient,
+  trainerId: string,
+  now: Date,
+): Promise<number> {
+  return extendWhere(prisma, { session: ownSession(trainerId) }, now);
+}
+
+/** The same for every trainer. Only the dispatcher calls this: no request from a person may. */
+export function extendAllSchedules(prisma: PrismaClient, now: Date): Promise<number> {
+  return extendWhere(prisma, {}, now);
 }
 
 export type ChangeResult = { sessionId: string; changed: boolean } | null;

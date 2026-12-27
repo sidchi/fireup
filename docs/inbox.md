@@ -47,8 +47,8 @@ show inline; everything else downloads.
 ## Limitations
 
 - Email only: web push is roadmap item 20.
-- A reply that fails for a passing reason waits in the queue, and nothing drains the queue until
-  the dispatcher (item 14). It expires after 12 hours.
+- A reply that fails for a passing reason waits in the queue for the next
+  [dispatcher](dispatch.md) run. It expires after 12 hours.
 - A process that stops between storing a reply and sending the notification loses that email.
 - The last 100 entries are shown, with no paging, and the page does not update live.
 - Replies by email from a client are not captured.
