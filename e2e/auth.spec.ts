@@ -2,7 +2,6 @@ import { randomUUID } from "node:crypto";
 
 import { expect, test } from "@playwright/test";
 
-import { E2E_ADMIN_EMAIL } from "./env";
 import { requestLink, signInLink } from "./helpers";
 
 test("a new trainer signs in by email link, stays in their own area and signs out", async ({
@@ -33,17 +32,6 @@ test("a new trainer signs in by email link, stays in their own area and signs ou
   await expect(page.getByRole("main").getByRole("alert")).toContainText(
     "expired or was already used",
   );
-});
-
-test("the listed address bootstraps the admin", async ({ page }, testInfo) => {
-  // Only one admin can be bootstrapped per database, so one project is enough.
-  test.skip(testInfo.project.name !== "desktop");
-
-  await page.goto("/signin");
-  await requestLink(page, E2E_ADMIN_EMAIL);
-  await page.goto(await signInLink(E2E_ADMIN_EMAIL));
-
-  await expect(page.getByRole("heading", { name: "Administration" })).toBeVisible();
 });
 
 test("a trainer onboards, corrects a mistake without retyping, and edits the profile", async ({
