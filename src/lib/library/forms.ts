@@ -9,7 +9,7 @@ import { parseYouTubeUrl } from "./youtube";
 export type FieldSpec = {
   name: string;
   label: string;
-  kind: "text" | "multiline" | "number" | "url" | "select";
+  kind: "text" | "multiline" | "number" | "url" | "select" | "date";
   /** For "select". */
   options?: { value: string; label: string }[];
   required?: boolean;
