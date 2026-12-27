@@ -1,9 +1,9 @@
-import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
 import { PrismaPg } from "@prisma/adapter-pg";
 
 import { PrismaClient } from "@/generated/prisma/client";
 
 import { databaseProvider, resolveDatabaseUrl } from "./db-provider";
+import { IsolatedBetterSqlite3 } from "./sqlite-adapter";
 
 /** Connections per server instance. Kept small: every warm serverless instance has a pool. */
 export const POSTGRES_POOL_MAX = 5;
@@ -24,7 +24,7 @@ export function createPrismaClient(
 ): PrismaClient {
   const adapter =
     databaseProvider(url) === "sqlite"
-      ? new PrismaBetterSqlite3({ url })
+      ? new IsolatedBetterSqlite3({ url })
       : new PrismaPg(
           { connectionString: url, max: POSTGRES_POOL_MAX },
           options.schema ? { schema: options.schema } : undefined,
