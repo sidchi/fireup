@@ -19,6 +19,8 @@ export type NewMessage = {
   idempotencyKey: string;
   subject?: string;
   body: string;
+  /** Email only. */
+  html?: string;
 };
 
 export type EnqueueResult =
@@ -40,6 +42,7 @@ export async function enqueueMessage(
   const { clientProfileId, channelId, idempotencyKey, body } = input;
   const sessionId = input.sessionId ?? null;
   const subject = input.subject ?? null;
+  const html = input.html ?? null;
 
   const client = await prisma.clientProfile.findUnique({
     where: { id: clientProfileId, trainerId },
@@ -55,7 +58,8 @@ export async function enqueueMessage(
       message.channelId === channelId &&
       message.sessionId === sessionId &&
       message.subject === subject &&
-      message.body === body;
+      message.body === body &&
+      message.html === html;
     return same ? { outcome: "duplicate", message } : { outcome: "key-conflict" };
   };
   const earlier = await replay();
@@ -87,6 +91,7 @@ export async function enqueueMessage(
         idempotencyKey,
         subject,
         body,
+        html,
         nextAttemptAt: now,
         expiresAt: new Date(now.getTime() + DEFAULT_TTL_MS),
       },

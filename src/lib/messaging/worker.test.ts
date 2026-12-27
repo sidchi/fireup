@@ -36,7 +36,12 @@ describe("the queue worker", () => {
 
   const run = () => {
     const providers: ChannelProviders = { EMAIL: provider, WHATSAPP: provider };
-    return runDueMessages(db.prisma, { providers, now: () => new Date(time), random: () => 1 });
+    return runDueMessages(db.prisma, {
+      providers,
+      unsubscribeUrl: (channelId) => `https://app.example.com/u/${channelId}`,
+      now: () => new Date(time),
+      random: () => 1,
+    });
   };
 
   const queue = async () => {

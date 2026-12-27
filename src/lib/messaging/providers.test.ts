@@ -6,7 +6,14 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { createChannelProviders } from "./create";
 
-const message = { idempotencyKey: "k1", to: "+447700900000", subject: null, body: "Plan" };
+const message = {
+  idempotencyKey: "k1",
+  to: "+447700900000",
+  subject: null,
+  body: "Plan",
+  html: null,
+  unsubscribeUrl: null,
+};
 
 describe("channel providers", () => {
   let dir: string;
@@ -27,6 +34,16 @@ describe("channel providers", () => {
     expect(readdirSync(dir)).toHaveLength(3);
     const file = path.join(dir, `${emails[0]!.providerMessageId}.json`);
     expect(JSON.parse(readFileSync(file, "utf8"))).toEqual({ channel: "EMAIL", ...message });
+  });
+
+  it("sends email through Resend once it is configured, even on a deployment", () => {
+    const { EMAIL } = createChannelProviders({
+      VERCEL: "1",
+      RESEND_API_KEY: "test-key",
+      EMAIL_FROM: "plans@example.com",
+    });
+
+    expect(EMAIL.idempotent).toBe(true);
   });
 
   it.each([

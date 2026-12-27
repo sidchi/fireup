@@ -47,6 +47,7 @@ enum ConsentSource {
   SETTINGS
   INBOUND_KEYWORD
   UNSUBSCRIBE_LINK
+  SPAM_COMPLAINT
   ADMIN
 }
 
@@ -262,6 +263,8 @@ model Channel {
   verifiedAt DateTime?
   /// Set by STOP or unsubscribe. Blocks every trainer's messages until the person opts back in.
   optedOutAt DateTime?
+  /// Set when mail to the address was permanently refused. Cleared by verifying it again.
+  bouncedAt  DateTime?
   createdAt  DateTime    @default(now())
   updatedAt  DateTime    @updatedAt
 
@@ -509,6 +512,8 @@ model Message {
   /// Email only.
   subject           String?
   body              String
+  /// Email only: the HTML alternative to `body`. Stored so that every retry sends the same bytes.
+  html              String?
   status            MessageStatus @default(QUEUED)
   /// Sends tried since it was last queued.
   attempts          Int           @default(0)

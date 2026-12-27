@@ -35,6 +35,8 @@ export function retryDelayMs(attempts: number, random: number): number {
 
 export type WorkerOptions = {
   providers: ChannelProviders;
+  /** The one-click unsubscribe address for an email channel. Required, so no caller forgets it. */
+  unsubscribeUrl: (channelId: string) => string;
   /** Most messages to handle in this run. */
   limit?: number;
   now?: () => Date;
@@ -103,7 +105,7 @@ async function deliver(
   prisma: PrismaClient,
   claim: Claim,
   provider: ChannelProvider,
-  to: string,
+  to: { address: string; unsubscribeUrl: string | null },
   { now, random }: Required<Pick<WorkerOptions, "now" | "random">>,
 ): Promise<keyof RunSummary> {
   const { message, recovered } = claim;
@@ -127,9 +129,11 @@ async function deliver(
   try {
     ({ providerMessageId } = await provider.send({
       idempotencyKey: message.idempotencyKey,
-      to,
+      to: to.address,
       subject: message.subject,
       body: message.body,
+      html: message.html,
+      unsubscribeUrl: to.unsubscribeUrl,
     }));
   } catch (error) {
     const known = error instanceof ProviderError;
@@ -167,8 +171,10 @@ async function deliver(
  */
 export async function runDueMessages(
   prisma: PrismaClient,
-  { providers, limit = DEFAULT_LIMIT, now = () => new Date(), random = Math.random }: WorkerOptions,
+  options: WorkerOptions,
 ): Promise<RunSummary> {
+  const { providers, unsubscribeUrl, limit = DEFAULT_LIMIT } = options;
+  const { now = () => new Date(), random = Math.random } = options;
   const summary: RunSummary = { sent: 0, retried: 0, failed: 0, dead: 0, blocked: 0 };
   for (let handled = 0; handled < limit; handled += 1) {
     const claim = await claimNext(prisma, now());
@@ -177,10 +183,11 @@ export async function runDueMessages(
       where: { id: claim.message.channelId },
       select: { type: true, address: true },
     });
-    const outcome = await deliver(prisma, claim, providers[channel.type], channel.address, {
-      now,
-      random,
-    });
+    const to = {
+      address: channel.address,
+      unsubscribeUrl: channel.type === "EMAIL" ? unsubscribeUrl(claim.message.channelId) : null,
+    };
+    const outcome = await deliver(prisma, claim, providers[channel.type], to, { now, random });
     summary[outcome] += 1;
   }
   return summary;
