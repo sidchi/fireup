@@ -1,6 +1,7 @@
 /** The record of what admins did. Written only, never updated or deleted by the app. */
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import type { AuditAction } from "@/generated/prisma/enums";
+import { BILLING_ACTOR } from "@/lib/billing/actor";
 
 export type AuditEntry = {
   actorId: string;
@@ -37,7 +38,7 @@ export async function listAudit(prisma: PrismaClient, page = 1) {
   return {
     events: events.map((event) => ({
       ...event,
-      actorName: names.get(event.actorId) ?? null,
+      actorName: event.actorId === BILLING_ACTOR ? "Billing" : (names.get(event.actorId) ?? null),
       targetName: names.get(event.targetUserId) ?? null,
     })),
     hasMore: rows.length > AUDIT_PAGE_SIZE,

@@ -1,6 +1,6 @@
 import type { SubscriptionTier } from "@/generated/prisma/enums";
 
-/** The monthly message quota each tier starts with. Billing (roadmap item 18) will use these. */
+/** The monthly message quota each tier starts with. Paying changes the tier. */
 export const TIER_QUOTAS: Record<SubscriptionTier, number> = { FREE: 500, PRO: 5000 };
 
 /** The most an admin can grant: a typing slip should not uncap a shared sending number. */
