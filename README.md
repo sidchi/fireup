@@ -76,6 +76,7 @@ docs/            design notes
 - [WhatsApp channel: the 24-hour window, templates, files and receipts](docs/whatsapp.md)
 - [Trainer inbox: unread, replying, notifications and client files](docs/inbox.md)
 - [Dispatcher: sending on time, quotas and observability](docs/dispatch.md)
+- [Client view: today's plan, marking done, messages and offline](docs/client.md)
 - [Installable web app and offline behaviour](docs/pwa.md)
 
 ## Deploying

@@ -57,6 +57,9 @@ prevents it rather than the application. `Message`, `Reply` and `ConsentEvent` c
 reference both `ClientProfile(id, userId)` and `Channel(id, userId)` with composite foreign keys.
 A row that pairs a client profile with someone else's phone number cannot be inserted.
 
+A `Reply` written in the app has no channel. A composite foreign key with a null column is not
+checked, so for those rows `userId` is tied to the client by the profile's key alone.
+
 Not enforced by the database: that a message's `sessionId` belongs to the same client profile.
 `enqueueMessage` checks it ([messaging](messaging.md)).
 
