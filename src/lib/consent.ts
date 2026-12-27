@@ -14,7 +14,7 @@ export type ConsentRecord = ConsentTarget & {
   at?: Date;
 };
 
-export type SendBlockReason = "UNVERIFIED" | "OPTED_OUT" | "BOUNCED" | "NO_CONSENT";
+export type SendBlockReason = "SUSPENDED" | "UNVERIFIED" | "OPTED_OUT" | "BOUNCED" | "NO_CONSENT";
 
 /**
  * Appends a consent event. The person is taken from the channel, and the database rejects a
@@ -41,7 +41,7 @@ export async function recordConsent(prisma: Prisma.TransactionClient, record: Co
 /**
  * Why this trainer may not message this client on this channel, or null if they may. Every
  * outbound send must pass through here. Fails closed: an unknown channel, another person's
- * profile or a missing consent record all block.
+ * profile or a missing consent record all block. So does suspension, of either person.
  */
 export async function sendBlockReason(
   prisma: PrismaClient,
@@ -64,6 +64,16 @@ export async function sendBlockReason(
     },
   });
   if (!channel) return "NO_CONSENT";
+  const suspended = await prisma.clientProfile.count({
+    where: {
+      id: clientProfileId,
+      OR: [
+        { user: { suspendedAt: { not: null } } },
+        { trainer: { user: { suspendedAt: { not: null } } } },
+      ],
+    },
+  });
+  if (suspended > 0) return "SUSPENDED";
   if (!channel.verifiedAt) return "UNVERIFIED";
   if (channel.optedOutAt) return "OPTED_OUT";
   if (channel.bouncedAt) return "BOUNCED";

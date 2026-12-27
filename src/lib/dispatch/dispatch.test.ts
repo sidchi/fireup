@@ -94,6 +94,20 @@ describe("the dispatcher", () => {
       },
     });
 
+  it("sends nothing and charges nothing for a suspended trainer", async () => {
+    const pair = await createConsentedPair(db.prisma);
+    await schedule(pair);
+    await db.prisma.user.update({
+      where: { id: pair.trainer.userId },
+      data: { suspendedAt: NOW },
+    });
+
+    const summary = await run();
+    expect(summary.due).toMatchObject({ queued: 0, blocked: 1 });
+    expect(send).not.toHaveBeenCalled();
+    expect((await usage(pair)).used).toBe(0);
+  });
+
   it("sends a due date once, however many times it runs", async () => {
     const pair = await createConsentedPair(db.prisma);
     await schedule(pair);

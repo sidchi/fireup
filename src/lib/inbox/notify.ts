@@ -38,7 +38,7 @@ export async function notifyTrainers(
     const { count } = await prisma.clientProfile.updateMany({
       where: {
         id,
-        trainer: { replyEmails: true },
+        trainer: { replyEmails: true, user: { suspendedAt: null } },
         replies: { some: { readAt: null } },
         OR: [{ notifiedAt: null }, { notifiedAt: { lte: new Date(now.getTime() - RENOTIFY_MS) } }],
       },

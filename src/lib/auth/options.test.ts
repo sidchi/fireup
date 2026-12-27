@@ -79,12 +79,28 @@ describe("signIn callback", () => {
     expect(await request()).toBe("/signin?error=RateLimited");
   });
 
+  it("refuses a suspended account once it proves its address, not when it asks", async () => {
+    const user = await newUser("banned@example.com");
+    await db.prisma.user.update({ where: { id: user.id }, data: { suspendedAt: new Date() } });
+    const account = emailAccount("banned@example.com");
+
+    expect(await signIn({ user, account, email: { verificationRequest: true } })).toBe(true);
+    expect(await signIn({ user, account })).toBe("/signin?error=Suspended");
+    // Google identifies the person by their profile before any id of ours is known.
+    const profile = { email: "banned@example.com", email_verified: true };
+    const google = { id: "g-subject", email: "Banned@Example.com" };
+    expect(await signIn({ user: google, account: googleAccount, profile })).toBe(
+      "/signin?error=Suspended",
+    );
+  });
+
   it.each([
     [{ email: "a@example.com", email_verified: true }, true],
     [{ email: "a@example.com", email_verified: false }, false],
     [{ email: "a@example.com" }, false],
   ])("accepts Google profile %o: %s", async (profile, expected) => {
-    expect(await signIn({ account: googleAccount, profile })).toBe(expected);
+    const user = { id: "g-subject", email: profile.email };
+    expect(await signIn({ user, account: googleAccount, profile })).toBe(expected);
   });
 });
 

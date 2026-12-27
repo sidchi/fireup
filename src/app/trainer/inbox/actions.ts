@@ -36,6 +36,7 @@ const ERRORS: Record<Extract<SendResult, { outcome: "rejected" }>["reason"], str
   "not-found": "That channel is no longer available.",
   limit: "You have reached today's limit for messages.",
   WINDOW_CLOSED: "WhatsApp's 24-hour window has closed. Use email, or wait for them to write.",
+  SUSPENDED: "Messaging is unavailable for this account.",
   UNVERIFIED: "That address has not been verified.",
   OPTED_OUT: "This client has opted out.",
   BOUNCED: "Email to this client bounced.",

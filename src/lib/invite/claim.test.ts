@@ -327,3 +327,28 @@ describe("accepting an invite", () => {
     });
   });
 });
+
+describe("an invite from a suspended trainer", () => {
+  let db: TestDatabase;
+  beforeAll(async () => {
+    db = await createTestDatabase();
+  });
+  afterAll(() => db.dispose());
+
+  it("stops working until the suspension is lifted", async () => {
+    const { trainer } = await createPair(db.prisma);
+    const { token } = (await createInvite(
+      db.prisma,
+      trainer.id,
+      { name: "Asha", email: addresses().email, phone: null },
+      NOW,
+    ))!;
+    const suspend = (suspendedAt: Date | null) =>
+      db.prisma.user.update({ where: { id: trainer.userId }, data: { suspendedAt } });
+
+    await suspend(NOW);
+    expect(await findOpenInvite(db.prisma, token, NOW)).toBeNull();
+    await suspend(null);
+    expect(await findOpenInvite(db.prisma, token, NOW)).not.toBeNull();
+  });
+});

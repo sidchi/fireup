@@ -64,8 +64,8 @@ export function createAuthOptions({
     session: { strategy: "jwt", maxAge: 30 * 24 * 60 * 60 },
     pages: { signIn: "/signin", error: "/signin", verifyRequest: "/signin/check-email" },
     callbacks: {
-      async signIn({ account, profile, email }) {
-        if (account?.provider === "google") return hasVerifiedEmail(profile);
+      async signIn({ user, account, profile, email }) {
+        if (account?.provider === "google" && !hasVerifiedEmail(profile)) return false;
         if (email?.verificationRequest && account) {
           const allowed = await consumeRateLimit(prisma, {
             scope: "magic-link",
@@ -73,8 +73,17 @@ export function createAuthOptions({
             ...MAGIC_LINK_LIMIT,
           });
           if (!allowed) return "/signin?error=RateLimited";
+          return true;
         }
-        return true;
+        // Said only once the person has proved the address is theirs: asking for a link gets
+        // the same answer for every address.
+        const suspended = await prisma.user.count({
+          where: {
+            suspendedAt: { not: null },
+            OR: [{ id: user.id }, ...(user.email ? [{ email: normalizeEmail(user.email) }] : [])],
+          },
+        });
+        return suspended > 0 ? "/signin?error=Suspended" : true;
       },
       session({ session, token }) {
         if (session.user && token.sub) session.user.id = token.sub;
