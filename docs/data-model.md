@@ -28,6 +28,7 @@ erDiagram
   Occurrence ||--o{ Dispatch : "queued by"
   TrainerProfile ||--o{ Dispatch : "is charged"
   TrainerProfile ||--o{ MessageUsage : "uses per month"
+  TrainerProfile ||--o| BillingAccount : "pays through"
 ```
 
 ## Tenancy

@@ -36,7 +36,10 @@ export default async function TrainerHomePage() {
 
       <p className="mt-4 text-sm">
         Plan messages this month: {used} of {quota}
-        {used >= quota && ". The limit is reached, so no more plans will be sent this month."}
+        {used >= quota && ". The limit is reached, so no more plans will be sent this month."}{" "}
+        <Link href="/trainer/billing" className="underline">
+          Plan and billing
+        </Link>
       </p>
 
       <h2 className="mt-6 font-semibold">Business hours</h2>

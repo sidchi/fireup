@@ -49,6 +49,12 @@ export default async function UserPage({
             {trainer.clients} clients · {TIER_LABELS[trainer.tier]} tier · {trainer.used} of{" "}
             {trainer.quota} messages used this month
           </p>
+          {trainer.subscription && (
+            <p className="text-sm">
+              Subscription: {trainer.subscription}. A change in payment status will replace a tier
+              set here.
+            </p>
+          )}
           <form action={changeTier} className="mt-3 flex items-end gap-3">
             {userId}
             <label className="text-sm">

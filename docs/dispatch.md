@@ -56,7 +56,9 @@ Each trainer has `monthlyMessageQuota` (default 500, set by an [admin](admin.md#
 plan messages per calendar month, UTC. An
 email costs 1. WhatsApp costs 1 plus 1 per attached file, and a plan is charged whole or not at
 all. Clients who have not consented or have opted out cost nothing. The count is shown on the
-trainer's home page. Replies typed in the inbox have their own [daily limit](inbox.md).
+trainer's home page. Replies typed in the inbox have their own [daily limit](inbox.md). A [Pro subscription](billing.md)
+raises the quota. A date held back by it is not charged, so it is still sent if the trainer
+upgrades within six hours of its time.
 
 ## Observability
 
