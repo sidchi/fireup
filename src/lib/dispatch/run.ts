@@ -12,6 +12,7 @@ import {
   type MediaSummary,
 } from "@/lib/messaging/whatsapp/media";
 import { type RunSummary, runDueMessages } from "@/lib/messaging/worker";
+import { purgeExpired, type PurgeSummary } from "@/lib/privacy/retention";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { extendAllSchedules } from "@/lib/schedule/schedules";
 
@@ -23,6 +24,7 @@ export const SEND_BUDGET_MS = 40_000;
 export const FILES_BUDGET_MS = 50_000;
 /** The eight-week window does not need moving every few minutes. */
 const EXTEND_EVERY_MS = 60 * 60 * 1000;
+const PURGE_EVERY_MS = 24 * 60 * 60 * 1000;
 
 export type DispatchDeps = {
   links: LinkConfig;
@@ -43,6 +45,8 @@ export type DispatchSummary = {
   /** Null when the window was moved recently enough. */
   datesAdded: number | null;
   files: MediaSummary | null;
+  /** Null when the retention purge has already run today. */
+  purged: PurgeSummary | null;
   /** Phases that threw. The others still ran. */
   failed: string[];
 };
@@ -85,6 +89,11 @@ export async function runDispatch(
     const first = await consumeRateLimit(prisma, { ...hourly, windowMs: EXTEND_EVERY_MS }, started);
     return first ? extendAllSchedules(prisma, started) : null;
   });
+  const purged = await phase("retention", async () => {
+    const daily = { scope: "dispatch-retention", subject: "all", limit: 1 };
+    const first = await consumeRateLimit(prisma, { ...daily, windowMs: PURGE_EVERY_MS }, started);
+    return first ? purgeExpired(prisma, files, started) : null;
+  });
   // Last: downloads are the slowest step, and safe to be cut off and repeated.
   const downloaded = media
     ? await phase("files", () => {
@@ -104,6 +113,7 @@ export async function runDispatch(
     waiting,
     datesAdded,
     files: downloaded,
+    purged,
     failed,
   };
 }
