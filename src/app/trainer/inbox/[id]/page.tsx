@@ -92,7 +92,8 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
           >
             <p className="text-xs text-neutral-600">
               <strong>{entry.from === "client" ? client.name : "You"}</strong> ·{" "}
-              {CHANNELS[entry.channel]} · {formatWhen(entry.at, profile.user.timeZone)}
+              {entry.channel ? CHANNELS[entry.channel] : "In the app"} ·{" "}
+              {formatWhen(entry.at, profile.user.timeZone)}
               {entry.sessionTitle && ` · ${entry.sessionTitle}`}
               {entry.from === "client" && entry.unread && <strong> · New</strong>}
             </p>

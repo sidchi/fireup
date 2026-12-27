@@ -177,6 +177,20 @@ describe("stopSchedule", () => {
     expect(await summary(ids)).toEqual(["2026-03-09T07:00 SCHEDULED"]);
     expect(await db.prisma.schedule.count({ where: { sessionId: ids.sessionId } })).toBe(0);
   });
+
+  it("keeps a date the client has already ticked off, even one still to come", async () => {
+    const ids = await setUp();
+    await save(ids);
+    await db.prisma.occurrence.updateMany({
+      where: { sessionId: ids.sessionId, slotDate: "2026-03-16" },
+      data: { status: "COMPLETED", completedAt: LATER },
+    });
+    await stopSchedule(db.prisma, ids.trainerId, ids.sessionId, LATER);
+    expect(await summary(ids)).toEqual([
+      "2026-03-09T07:00 SCHEDULED",
+      "2026-03-16T07:00 COMPLETED",
+    ]);
+  });
 });
 
 describe("listWeek", () => {

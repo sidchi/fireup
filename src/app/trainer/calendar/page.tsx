@@ -95,6 +95,7 @@ export default async function CalendarPage({
                         {session.title} · {user.name}
                       </Link>
                       {skipped && <span className="text-sm"> Skipped</span>}
+                      {status === "COMPLETED" && <span className="text-sm"> Done</span>}
                       {theirZone !== timeZone && (
                         <p className="text-sm text-neutral-600">
                           {formatInstant(startsAt, theirZone)} for them ({theirZone})

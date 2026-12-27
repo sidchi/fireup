@@ -121,7 +121,7 @@ describe("the dispatcher", () => {
     expect(await usage(pair)).toMatchObject({ used: 3 });
   });
 
-  it("leaves dates that are early, too old or skipped", async () => {
+  it("leaves dates that are early, too old, skipped or already done", async () => {
     const pair = await createConsentedPair(db.prisma);
     await schedule(pair, new Date(NOW.getTime() + 1));
     await schedule(pair, new Date(NOW.getTime() - LATE_LIMIT_MS));
@@ -129,6 +129,11 @@ describe("the dispatcher", () => {
     await db.prisma.occurrence.update({
       where: { id: skipped.occurrence.id },
       data: { status: "SKIPPED" },
+    });
+    const done = await schedule(pair);
+    await db.prisma.occurrence.update({
+      where: { id: done.occurrence.id },
+      data: { status: "COMPLETED", completedAt: NOW },
     });
 
     expect((await run()).due).toMatchObject({ queued: 0 });
