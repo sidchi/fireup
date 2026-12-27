@@ -3,7 +3,7 @@ import Link from "next/link";
 
 import { AdminShell } from "@/components/admin-shell";
 import { UserRole } from "@/generated/prisma/enums";
-import { ROLE_LABELS } from "@/lib/admin/labels";
+import { resultMessage, ROLE_LABELS } from "@/lib/admin/labels";
 import { pageNumber } from "@/lib/admin/paging";
 import { listUsers } from "@/lib/admin/users";
 import { requireRole } from "@/lib/auth/server";
@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "Accounts" };
 export default async function UsersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; role?: string; page?: string }>;
+  searchParams: Promise<{ q?: string; role?: string; page?: string; result?: string }>;
 }) {
   const user = await requireRole("/admin/users", "ADMIN");
   const params = await searchParams;
@@ -31,7 +31,7 @@ export default async function UsersPage({
     `/admin/users?${new URLSearchParams({ q: query, role: role ?? "", page: String(to) })}`;
 
   return (
-    <AdminShell title="Accounts" userName={user.name}>
+    <AdminShell title="Accounts" userName={user.name} notice={resultMessage(params.result)}>
       <form role="search" className="mt-6 flex flex-wrap items-end gap-3">
         <label className="text-sm">
           Name or email
