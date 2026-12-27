@@ -1,7 +1,8 @@
 # The client's side
 
 `/client` is what a client sees after signing in: today's sessions, the next date after today, a
-message box and the last 30 days.
+message box and the last 30 days. Streaks and measurements are on
+[`/client/progress`](progress.md).
 
 ## Signing in
 

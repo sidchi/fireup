@@ -10,7 +10,8 @@ is synthetic.
 **Status:** early. The app scaffold, offline shell, data model, sign-in with roles, trainer
 onboarding, client invites, the content library, the plan builder, scheduling, the message queue,
 the email and WhatsApp channels, inbound replies, the trainer inbox and the dispatcher that sends
-plans on time are in place; the client's own view is next. See the [roadmap](ROADMAP.md).
+plans on time, the client's own view, and adherence and progress tracking are in place; admin
+tools are next. See the [roadmap](ROADMAP.md).
 
 ## Quick start
 
@@ -77,6 +78,7 @@ docs/            design notes
 - [Trainer inbox: unread, replying, notifications and client files](docs/inbox.md)
 - [Dispatcher: sending on time, quotas and observability](docs/dispatch.md)
 - [Client view: today's plan, marking done, messages and offline](docs/client.md)
+- [Adherence, streaks and measurements](docs/progress.md)
 - [Installable web app and offline behaviour](docs/pwa.md)
 
 ## Deploying

@@ -16,6 +16,7 @@ erDiagram
   ClientProfile ||--o{ ConsentEvent : grants
   Channel ||--o{ ConsentEvent : "for"
   ClientProfile ||--o{ Plan : follows
+  ClientProfile ||--o{ Measurement : "is measured"
   Plan ||--o{ Session : schedules
   Session ||--o| Schedule : repeats
   Session ||--o{ Occurrence : "happens on"
@@ -65,11 +66,11 @@ Not enforced by the database: that a message's `sessionId` belongs to the same c
 
 ## Deletion
 
-| Deleting           | Removes                                               | Keeps                          |
-| ------------------ | ----------------------------------------------------- | ------------------------------ |
-| A client's `User`  | Profiles, channels, consent, plans, messages, replies | Trainers                       |
-| A trainer's `User` | Their clients' profiles and everything under them     | The clients' own accounts      |
-| A `Session`        | Its schedule, dates, items and attachment rows        | Messages and replies, unlinked |
+| Deleting           | Removes                                                             | Keeps                          |
+| ------------------ | ------------------------------------------------------------------- | ------------------------------ |
+| A client's `User`  | Profiles, channels, consent, plans, messages, replies, measurements | Trainers                       |
+| A trainer's `User` | Their clients' profiles and everything under them                   | The clients' own accounts      |
+| A `Session`        | Its schedule, dates, items and attachment rows                      | Messages and replies, unlinked |
 
 Stored files are not rows. Deleting a file, session or plan in the [plan builder](plans.md) removes
 the blobs too; account deletion (item 19) must do the same.
