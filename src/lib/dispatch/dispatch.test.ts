@@ -328,6 +328,7 @@ describe("starting a run over HTTP", () => {
     waiting: 0,
     datesAdded: null,
     files: null,
+    purged: null,
     failed: [] as string[],
   };
   const run = vi.fn(async () => summary);

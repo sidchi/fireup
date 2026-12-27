@@ -8,8 +8,17 @@ import { MAX_MONTHLY_QUOTA, TIER_QUOTAS } from "@/lib/admin/tiers";
 import { findUserDetail } from "@/lib/admin/users";
 import { requireRole } from "@/lib/auth/server";
 import { getPrisma } from "@/lib/db";
+import { DELETE_CONFIRMATION } from "@/lib/privacy/policy";
 
-import { changeQuota, changeTier, makeAdmin, removeAdmin, suspend, unsuspend } from "../../actions";
+import {
+  changeQuota,
+  changeTier,
+  eraseAccount,
+  makeAdmin,
+  removeAdmin,
+  suspend,
+  unsuspend,
+} from "../../actions";
 
 export const metadata: Metadata = { title: "Account" };
 
@@ -150,6 +159,28 @@ export default async function UserPage({
           </form>
         )}
       </section>
+
+      {account.role !== "ADMIN" && (
+        <section aria-labelledby="erase-heading" className="mt-8">
+          <h2 id="erase-heading" className="font-semibold">
+            Delete account
+          </h2>
+          <p className="mt-1 text-sm">
+            For a request from someone who cannot sign in. It removes their data for good
+            {trainer && ", including their clients' plans and conversations"}.
+          </p>
+          <form action={eraseAccount} className="mt-3 flex flex-wrap items-end gap-3">
+            {userId}
+            <label className="text-sm">
+              Type {DELETE_CONFIRMATION} to confirm
+              <input name="confirm" required autoComplete="off" className={input} />
+            </label>
+            <button type="submit" className="rounded-lg bg-red-700 px-4 py-2 text-white">
+              Delete account and data
+            </button>
+          </form>
+        </section>
+      )}
     </AdminShell>
   );
 }

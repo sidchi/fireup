@@ -77,6 +77,8 @@ describe("every route is guarded or explicitly public", () => {
   const PUBLIC = [
     "page.tsx",
     "offline/page.tsx",
+    // Shown after the account, and so the session, is gone. It reads nothing.
+    "account/deleted/page.tsx",
     "signin/page.tsx",
     "signin/check-email/page.tsx",
     "api/health/route.ts",

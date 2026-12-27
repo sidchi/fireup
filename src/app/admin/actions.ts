@@ -17,7 +17,11 @@ import {
 } from "@/lib/admin/manage";
 import { parseQuota } from "@/lib/admin/tiers";
 import { requireRole } from "@/lib/auth/server";
+import { createBilling } from "@/lib/billing/create";
 import { getPrisma } from "@/lib/db";
+import { createFileStore } from "@/lib/files/create";
+import { deleteAccount, type DeleteResult } from "@/lib/privacy/delete";
+import { DELETE_CONFIRMATION } from "@/lib/privacy/policy";
 
 const field = (data: FormData, name: string) => {
   const value = data.get(name);
@@ -29,7 +33,7 @@ async function admin() {
   return (await requireRole("/admin", "ADMIN")).id;
 }
 
-function finish(path: string, result: ManageResult | "invalid"): never {
+function finish(path: string, result: ManageResult | DeleteResult | "invalid"): never {
   revalidatePath("/admin", "layout");
   redirect(`${path}?result=${result}`);
 }
@@ -81,6 +85,24 @@ export async function changeQuota(data: FormData): Promise<void> {
   await onUser(data, async (actorId, userId) =>
     quota === null ? "invalid" : setQuota(getPrisma(), actorId, userId, quota),
   );
+}
+
+/** Erasure on request, for someone who cannot sign in to do it themselves. */
+export async function eraseAccount(data: FormData): Promise<void> {
+  const actorId = await admin();
+  const userId = field(data, "userId");
+  if (field(data, "confirm") !== DELETE_CONFIRMATION) finish(userPath(userId), "invalid");
+  // An admin's own account is deleted from their privacy page, which signs them out.
+  if (userId === actorId) finish(userPath(userId), "not-allowed");
+  const result = await deleteAccount(
+    getPrisma(),
+    {
+      files: createFileStore(process.env),
+      billing: createBilling(process.env)?.provider ?? null,
+    },
+    { actorId, userId },
+  );
+  finish(result === "deleted" ? "/admin/users" : userPath(userId), result);
 }
 
 export async function retryMessage(data: FormData): Promise<void> {

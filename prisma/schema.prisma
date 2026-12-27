@@ -99,6 +99,8 @@ enum AuditAction {
   TIER_CHANGED
   QUOTA_CHANGED
   MESSAGE_RETRIED
+  DATA_EXPORTED
+  ACCOUNT_DELETED
 }
 
 /// The life of an outbound message. See docs/messaging.md for the transitions.
@@ -657,6 +659,8 @@ model Message {
   @@index([clientProfileId, createdAt])
   @@index([sessionId])
   @@index([status, nextAttemptAt])
+  /// For the retention purge.
+  @@index([createdAt])
 }
 
 /// Something a client sent back.
@@ -692,6 +696,8 @@ model Reply {
   inReplyTo     Message?      @relation(fields: [inReplyToId], references: [id], onDelete: SetNull)
 
   @@index([clientProfileId, receivedAt])
+  /// For the retention purge.
+  @@index([receivedAt])
 }
 
 /// One value of one metric on one day. It belongs to the relationship, not the person, so a
@@ -715,8 +721,9 @@ model Measurement {
   @@unique([clientProfileId, metric, date])
 }
 
-/// Append-only record of what admins did. No foreign keys: the history must outlive the
-/// accounts it mentions, so it holds ids and machine codes only, never names or content.
+/// Record of admin actions, plan changes, data exports and account deletions. No foreign keys:
+/// the history must outlive the accounts it mentions, so it holds ids and machine codes only,
+/// never names or content. Never updated; removed only by the retention purge.
 model AuditEvent {
   id           String      @id @default(cuid())
   actorId      String

@@ -1,5 +1,7 @@
 import type { AuditAction, SubscriptionTier, SuspensionReason } from "@/generated/prisma/enums";
 
+import type { DeleteResult } from "@/lib/privacy/delete";
+
 import type { ManageResult } from "./manage";
 
 export const ROLE_LABELS = { TRAINER: "Trainer", CLIENT: "Client", ADMIN: "Admin" } as const;
@@ -22,9 +24,15 @@ export const AUDIT_LABELS: Record<AuditAction, string> = {
   TIER_CHANGED: "Changed tier",
   QUOTA_CHANGED: "Changed quota",
   MESSAGE_RETRIED: "Retried a message",
+  DATA_EXPORTED: "Exported their data",
+  ACCOUNT_DELETED: "Deleted account",
 };
 
-const RESULTS: Record<ManageResult | "invalid", string> = {
+const RESULTS: Record<ManageResult | DeleteResult | "invalid", string> = {
+  deleted: "The account and its data were deleted.",
+  "last-admin": "The only admin cannot be deleted.",
+  "subscription-active": "Cancel the subscription first, or it would go on charging.",
+  "billing-unavailable": "The payment provider could not be reached. Try again later.",
   done: "Saved.",
   unchanged: "Nothing changed: it was already so.",
   "not-found": "That no longer exists.",

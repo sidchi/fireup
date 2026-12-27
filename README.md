@@ -10,8 +10,9 @@ is synthetic.
 **Status:** early. The app scaffold, offline shell, data model, sign-in with roles, trainer
 onboarding, client invites, the content library, the plan builder, scheduling, the message queue,
 the email and WhatsApp channels, inbound replies, the trainer inbox and the dispatcher that sends
-plans on time, the client's own view, adherence and progress tracking, the admin area and billing are in
-place; privacy and data rights are next. See the [roadmap](ROADMAP.md).
+plans on time, the client's own view, adherence and progress tracking, the admin area, billing and
+privacy rights (consent, export, deletion, retention) are in place; web push is next. See the
+[roadmap](ROADMAP.md).
 
 ## Quick start
 
@@ -81,6 +82,7 @@ docs/            design notes
 - [Adherence, streaks and measurements](docs/progress.md)
 - [Administration: suspension, quotas, delivery health and the audit log](docs/admin.md)
 - [Billing: plans, Stripe test mode and the simulator](docs/billing.md)
+- [Privacy: consent, export, deletion and retention](docs/privacy.md)
 - [Installable web app and offline behaviour](docs/pwa.md)
 
 ## Deploying
