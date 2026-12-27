@@ -63,6 +63,7 @@ export async function findUserDetail(prisma: PrismaClient, userId: string, now: 
           specialty: true,
           subscriptionTier: true,
           monthlyMessageQuota: true,
+          billing: { select: { status: true } },
           messageUsage: { where: { period: usagePeriod(now) }, select: { used: true } },
           _count: { select: { clients: true } },
         },
@@ -82,6 +83,8 @@ export async function findUserDetail(prisma: PrismaClient, userId: string, now: 
       quota: trainerProfile.monthlyMessageQuota,
       used: trainerProfile.messageUsage[0]?.used ?? 0,
       clients: trainerProfile._count.clients,
+      /** Stripe's status, if they have ever subscribed. */
+      subscription: trainerProfile.billing?.status ?? null,
     },
     /** Whether `grantAdmin` would accept this account. */
     canBecomeAdmin:

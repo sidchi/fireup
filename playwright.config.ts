@@ -42,6 +42,8 @@ export default defineConfig({
       WHATSAPP_APP_SECRET: E2E_SECRET,
       ADMIN_EMAILS: E2E_ADMIN_EMAIL,
       CRON_SECRET: E2E_SECRET,
+      // A production build simulates payments only when told where to keep them.
+      BILLING_SIMULATOR_DIR: path.join(tmpdir(), "fireup-e2e-billing"),
       FILE_STORE_DIR: path.join(tmpdir(), "fireup-e2e-files"),
       // No calls to YouTube from tests.
       VIDEO_LOOKUP: "simulate",
