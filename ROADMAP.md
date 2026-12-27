@@ -20,7 +20,7 @@ Platform for trainers and dietitians to plan sessions and communicate with clien
 - [x] 16. Adherence and progress: completion tracking, streaks, weight/measurements log, trainer dashboard per client
 - [x] 17. Admin: user and trainer management, plan and quota controls, message and failure monitoring, abuse tools, audit log
 - [x] 18. Billing: trainer plans (free/pro), Stripe subscription (test mode), quota enforcement
-- [ ] 19. Privacy and data rights: consent records, export and account deletion for every role, retention policy, audit trail
+- [x] 19. Privacy and data rights: consent records, export and account deletion for every role, retention policy, audit trail
 - [ ] 20. Web push notifications and PWA polish (install prompts, iOS home-screen caveats, offline shell)
 - [ ] 21. Internationalization and time zones: English plus Hindi, locale-aware dates, RTL-ready layout
 - [ ] 22. Observability and performance budgets: structured logs, request IDs, query-count and bundle budgets, Lighthouse CI

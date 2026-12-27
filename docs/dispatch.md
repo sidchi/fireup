@@ -5,7 +5,8 @@
 1. **Queue** every date that has come due, on each channel the client agreed to.
 2. **Send** what is due on the [queue](messaging.md), including retries.
 3. **Extend** weekly schedules to eight weeks ahead (at most once an hour).
-4. **Download** files clients sent that could not be fetched when they arrived.
+4. **Purge** what has outlived its [retention period](privacy.md#retention) (at most once a day).
+5. **Download** files clients sent that could not be fetched when they arrived.
 
 A phase that throws does not stop the others; the run then answers 500.
 

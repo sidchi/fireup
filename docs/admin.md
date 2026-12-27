@@ -9,8 +9,8 @@ never plans, messages, replies, notes, measurements or the addresses messages go
 | ------------------- | ------------------------------------------------------------------- |
 | `/admin`            | Account and message counts, recent delivery problems, who to watch  |
 | `/admin/users`      | Search accounts by name, sign-in address or business name, and role |
-| `/admin/users/<id>` | Suspend, change tier or quota, grant or remove the admin role       |
-| `/admin/audit`      | What admins have changed                                            |
+| `/admin/users/<id>` | Suspend, change tier or quota, admin role, erase on request         |
+| `/admin/audit`      | What was changed, exported or deleted                               |
 
 ## Suspension
 
