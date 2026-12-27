@@ -205,6 +205,29 @@ model TrainerProfile {
   templates     Template[]
   dispatches    Dispatch[]
   messageUsage  MessageUsage[]
+  billing       BillingAccount?
+}
+
+/// A trainer's standing with the payment provider: a cached copy of what Stripe says, never
+/// card or price details. See docs/billing.md.
+model BillingAccount {
+  id                String    @id @default(cuid())
+  trainerId         String    @unique
+  customerId        String    @unique
+  /// The subscription that `status` describes. Null until there has been one.
+  subscriptionId    String?
+  /// Stripe's word for it, e.g. "active". A string, as the list is theirs to extend.
+  status            String?
+  /// Whether that status pays for Pro. The tier changes only when this does.
+  entitled          Boolean   @default(false)
+  cancelAtPeriodEnd Boolean   @default(false)
+  currentPeriodEnd  DateTime?
+  /// When the copy was fetched. An older fetch never overwrites a newer one.
+  syncedAt          DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  trainer TrainerProfile @relation(fields: [trainerId], references: [id], onDelete: Cascade)
 }
 
 /// One opening interval on one weekday, in the trainer's time zone (User.timeZone). Wall-clock

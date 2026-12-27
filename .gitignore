@@ -25,5 +25,8 @@ npm-debug.log*
 /.outbox/
 /e2e/.outbox/
 
+# simulated billing state in development
+/.billing/
+
 # files uploaded in development
 /.uploads/
