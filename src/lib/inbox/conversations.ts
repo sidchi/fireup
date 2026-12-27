@@ -19,13 +19,19 @@ export type ThreadFile =
 
 export type ThreadEntry = {
   id: string;
-  channel: ChannelType;
   at: Date;
   sessionTitle: string | null;
   body: string | null;
 } & (
-  | { from: "trainer"; status: MessageStatus; error: string | null; fileName: string | null }
-  | { from: "client"; unread: boolean; file: ThreadFile | null }
+  | {
+      from: "trainer";
+      channel: ChannelType;
+      status: MessageStatus;
+      error: string | null;
+      fileName: string | null;
+    }
+  /** `channel` is null for a message written in the app. */
+  | { from: "client"; channel: ChannelType | null; unread: boolean; file: ThreadFile | null }
 );
 
 export type ReplyOption = {
@@ -172,7 +178,7 @@ export async function findThread(
     ...replies.map((reply) => ({
       from: "client" as const,
       id: reply.id,
-      channel: reply.channel.type,
+      channel: reply.channel?.type ?? null,
       at: reply.receivedAt,
       sessionTitle: reply.session?.title ?? null,
       body: reply.body,

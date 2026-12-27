@@ -22,7 +22,8 @@ export type ClaimState =
       claimId: string;
       channels: { type: ChannelType; address: string }[];
     }
-  | { step: "done" };
+  /** `signIn` is true if they gave an email address, which is what signing in takes. */
+  | { step: "done"; signIn: boolean };
 
 const START_ERRORS = {
   "invalid-link": "This invite link no longer works. Ask for a new one.",
@@ -65,7 +66,9 @@ export async function acceptInvite(
         WHATSAPP: submitted["code.WHATSAPP"]?.trim(),
       },
     );
-    if (result.status === "accepted") return { step: "done" };
+    if (result.status === "accepted") {
+      return { step: "done", signIn: previous.channels.some(({ type }) => type === "EMAIL") };
+    }
     if (result.status === "wrong-code") {
       const errors: FormErrors = {};
       for (const [type, reason] of Object.entries(result.channels)) {

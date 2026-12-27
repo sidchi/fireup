@@ -471,6 +471,8 @@ model Occurrence {
   status    OccurrenceStatus @default(SCHEDULED)
   /// The trainer changed this date's time.
   moved     Boolean          @default(false)
+  /// When the client marked it done. Set exactly while `status` is COMPLETED.
+  completedAt DateTime?
   createdAt DateTime         @default(now())
   updatedAt DateTime         @updatedAt
 
@@ -600,11 +602,13 @@ model Message {
 model Reply {
   id                String    @id @default(cuid())
   clientProfileId   String
-  channelId         String
+  /// Null for a message written in the app, which travelled over no channel.
+  channelId         String?
   userId            String
   sessionId         String?
   inReplyToId       String?
-  /// Providers redeliver webhooks; this makes storing a reply idempotent.
+  /// Providers redeliver webhooks; this makes storing a reply idempotent. App messages use
+  /// "app:<profile>:<form nonce>", so a double submit stores one.
   providerMessageId String    @unique
   body              String?
   /// Storage key of a downloaded file, never a public URL.
@@ -622,7 +626,7 @@ model Reply {
   readAt            DateTime?
 
   clientProfile ClientProfile @relation(fields: [clientProfileId, userId], references: [id, userId], onDelete: Cascade)
-  channel       Channel       @relation(fields: [channelId, userId], references: [id, userId], onDelete: Cascade)
+  channel       Channel?      @relation(fields: [channelId, userId], references: [id, userId], onDelete: Cascade)
   session       Session?      @relation(fields: [sessionId], references: [id], onDelete: SetNull)
   inReplyTo     Message?      @relation(fields: [inReplyToId], references: [id], onDelete: SetNull)
 

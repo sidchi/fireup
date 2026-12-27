@@ -26,27 +26,30 @@ export function UpcomingDates({
       {dates.map(({ id, startsAt, status, moved }) => {
         const when = formatInstant(startsAt, timeZone);
         const skipped = status === "SKIPPED";
+        const done = status === "COMPLETED";
         return (
           <li key={id} className="py-2">
             <div className="flex items-center justify-between gap-4">
               <p className={skipped ? "text-neutral-500 line-through" : "font-medium"}>{when}</p>
               <p className="text-sm text-neutral-600">
-                {skipped ? "Skipped" : moved ? "Moved" : ""}
+                {skipped ? "Skipped" : done ? "Done" : moved ? "Moved" : ""}
               </p>
-              <form action={action} className="ml-auto text-sm">
-                {hidden(id)}
-                <button
-                  type="submit"
-                  name="change"
-                  value={skipped ? "restore" : "skip"}
-                  className="underline"
-                >
-                  {skipped ? "Restore" : "Skip"}
-                  <span className="sr-only"> {when}</span>
-                </button>
-              </form>
+              {!done && (
+                <form action={action} className="ml-auto text-sm">
+                  {hidden(id)}
+                  <button
+                    type="submit"
+                    name="change"
+                    value={skipped ? "restore" : "skip"}
+                    className="underline"
+                  >
+                    {skipped ? "Restore" : "Skip"}
+                    <span className="sr-only"> {when}</span>
+                  </button>
+                </form>
+              )}
             </div>
-            {!skipped && (
+            {!skipped && !done && (
               <details className="text-sm">
                 <summary className="cursor-pointer underline">
                   Move<span className="sr-only"> {when}</span>

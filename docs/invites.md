@@ -76,8 +76,8 @@ A trainer sees only the addresses a client consented (or later withdrew consent)
 
 ## Known limits
 
-- A client with only a WhatsApp number cannot sign in to the web app yet; that belongs with the
-  client view (item 15).
+- A client with only a WhatsApp number cannot sign in to the [web app](client.md) yet: sign-in
+  is by email link.
 - Someone holding a link can use up the code allowance of an address for 15 minutes.
 - Invites keep the addresses they were made for. Retention is part of item 19.
 - Someone who opted out with STOP has no way back in until opt-in handling exists (item 12).

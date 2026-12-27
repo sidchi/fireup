@@ -91,7 +91,7 @@ export async function saveSchedule(
   });
 }
 
-/** Removes the rule and every date still to come. Past dates stay. */
+/** Removes the rule and every date still to come. Past dates, and any already done, stay. */
 export async function stopSchedule(
   prisma: PrismaClient,
   trainerId: string,
@@ -101,7 +101,9 @@ export async function stopSchedule(
   const session = { id: sessionId, ...ownSession(trainerId) };
   await prisma.$transaction([
     prisma.schedule.deleteMany({ where: { session } }),
-    prisma.occurrence.deleteMany({ where: { session, startsAt: { gt: now } } }),
+    prisma.occurrence.deleteMany({
+      where: { session, startsAt: { gt: now }, status: { not: "COMPLETED" } },
+    }),
   ]);
 }
 

@@ -24,9 +24,9 @@ fireup will hold health data, so `public/sw.js` works from an allowlist.
 | API calls, server component payloads | Not intercepted, never stored              |
 | Non-GET requests, other origins      | Not intercepted                            |
 
-Page HTML is never stored, so a shared or lost phone holds no client's plan in the worker cache.
-The cost is that nothing personal works offline yet. Roadmap item 15 (today's plan offline) has
-to add that deliberately, scoped to the signed-in client and cleared on sign-out.
+Page HTML is never stored, so the worker cache holds no client's plan. The one thing that works
+offline, a client's plan for today, is a separate, short-lived copy that the app writes and
+clears itself: see [the client's side](client.md#offline).
 
 ## Updates
 

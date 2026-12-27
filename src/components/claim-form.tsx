@@ -57,6 +57,15 @@ export function ClaimForm({
         <p className="mt-2 text-neutral-700">
           Your plans will arrive the way you chose. You can close this page.
         </p>
+        {state.signIn && (
+          <p className="mt-3 text-neutral-700">
+            To see them on the web and tick them off,{" "}
+            <a href="/signin?callbackUrl=%2Fclient" className="underline">
+              sign in with your email address
+            </a>
+            .
+          </p>
+        )}
       </div>
     );
   }
