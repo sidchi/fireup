@@ -1,5 +1,5 @@
 /*
- * fireup service worker: an offline shell, nothing more.
+ * fireup service worker: an offline shell and push notifications, nothing more.
  *
  * This app will hold health data, so the rule is an allowlist. Only two things are ever cached:
  * the static offline page and content-hashed build assets and icons. Page HTML, API responses
@@ -50,6 +50,52 @@ async function deleteOldCaches() {
       .map((name) => caches.delete(name)),
   );
 }
+
+/** The server encrypts `{ title, body, url, tag }` for this device. */
+function readPush(data) {
+  let message = {};
+  try {
+    message = data?.json() ?? {};
+  } catch {
+    // Still show something: browsers revoke push from a worker that receives and shows nothing.
+  }
+  const text = (value, otherwise) => (typeof value === "string" && value ? value : otherwise);
+  return {
+    title: text(message.title, "fireup"),
+    body: text(message.body, "Open fireup to see what is new."),
+    url: text(message.url, "/"),
+    tag: text(message.tag, "fireup"),
+  };
+}
+
+/** Opens only this site, whatever the payload says. Reuses an open window if there is one. */
+async function openPage(path) {
+  const target = new URL(path, self.location.origin);
+  const url = target.origin === self.location.origin ? target.href : self.location.origin + "/";
+  const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+  const open = windows.find((client) => client.url === url);
+  if (open) return open.focus();
+  return self.clients.openWindow(url);
+}
+
+self.addEventListener("push", (event) => {
+  const { title, body, url, tag } = readPush(event.data);
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body,
+      tag,
+      // A replacement should still be noticed.
+      renotify: true,
+      icon: "/icons/icon-192.png",
+      data: { url },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(openPage(event.notification.data?.url ?? "/"));
+});
 
 self.addEventListener("install", (event) => {
   event.waitUntil(precache().then(() => self.skipWaiting()));

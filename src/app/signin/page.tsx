@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { ClearOfflinePlan } from "@/components/offline-plan";
+import { ForgetPushDevice } from "@/components/push-settings";
 import { SignInForm } from "@/components/sign-in-form";
 import { app } from "@/lib/app";
 import { googleEnabled } from "@/lib/auth/options";
@@ -29,6 +30,7 @@ export default async function SignInPage({
         </p>
       )}
       <ClearOfflinePlan />
+      <ForgetPushDevice />
       <SignInForm callbackUrl={safeCallbackPath(callbackUrl)} google={googleEnabled(process.env)} />
     </main>
   );

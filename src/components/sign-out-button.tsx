@@ -3,6 +3,7 @@
 import { signOut } from "next-auth/react";
 
 import { clearOfflinePlan } from "@/lib/client/offline-plan";
+import { forgetThisDevice } from "@/lib/push/browser";
 
 export function SignOutButton() {
   return (
@@ -12,7 +13,8 @@ export function SignOutButton() {
       onClick={() => {
         // Before the request, so it happens even if signing out fails for want of a network.
         clearOfflinePlan();
-        void signOut({ callbackUrl: "/" });
+        // While still signed in, so the server can be told. It gives up after a moment.
+        void forgetThisDevice().finally(() => signOut({ callbackUrl: "/" }));
       }}
     >
       Sign out

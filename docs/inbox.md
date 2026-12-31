@@ -37,6 +37,7 @@ After the webhook has answered Meta, the trainer is emailed a link to the conver
 - `ClientProfile.notifiedAt` is claimed with a conditional update, so concurrent webhooks send one
   email. A failed send gives the claim back.
 - The inbox page has a switch to turn these off.
+- A trainer who turns on [notifications](push.md) for a device also gets a push.
 
 ## Files
 
@@ -46,7 +47,6 @@ show inline; everything else downloads.
 
 ## Limitations
 
-- Email only: web push is roadmap item 20.
 - A reply that fails for a passing reason waits in the queue for the next
   [dispatcher](dispatch.md) run. It expires after 12 hours.
 - A process that stops between storing a reply and sending the notification loses that email.

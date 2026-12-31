@@ -48,17 +48,31 @@ export class FakeCacheStorage {
 export function loadServiceWorker({
   version = "test",
   network,
+  windows = [],
 }: {
   version?: string;
   network: (url: string) => Promise<Response>;
+  /** Pages of this site that are already open. */
+  windows?: { url: string; focus: () => Promise<void> }[];
 }) {
+  const shown: { title: string; options: NotificationOptions }[] = [];
+  const opened: string[] = [];
   const listeners = new Map<string, Listener>();
   const caches = new FakeCacheStorage(network);
   const scope = {
     location: new URL(`${ORIGIN}/sw.js?v=${version}`),
     addEventListener: (type: string, listener: Listener) => listeners.set(type, listener),
     skipWaiting: async () => {},
-    clients: { claim: async () => {} },
+    clients: {
+      claim: async () => {},
+      matchAll: async () => windows,
+      openWindow: async (url: string) => void opened.push(url),
+    },
+    registration: {
+      showNotification: async (title: string, options: NotificationOptions) => {
+        shown.push({ title, options });
+      },
+    },
   };
 
   runInNewContext(readFileSync("public/sw.js", "utf8"), {
@@ -85,5 +99,26 @@ export function loadServiceWorker({
     return response;
   }
 
-  return { caches, lifecycle, request };
+  async function dispatch(type: string, event: object) {
+    let work: Promise<unknown> = Promise.resolve();
+    listeners.get(type)?.({ ...event, waitUntil: (promise: Promise<unknown>) => (work = promise) });
+    await work;
+  }
+
+  /** A push arriving with this text as its (already decrypted) payload. */
+  const push = (payload?: string) =>
+    dispatch("push", {
+      data: payload === undefined ? null : { json: () => JSON.parse(payload) as unknown },
+    });
+
+  /** A tap on a notification. Resolves to whether it was closed. */
+  async function click(data: unknown) {
+    let closed = false;
+    await dispatch("notificationclick", {
+      notification: { data, close: () => (closed = true) },
+    });
+    return closed;
+  }
+
+  return { caches, lifecycle, request, push, click, shown, opened };
 }

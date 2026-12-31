@@ -142,11 +142,31 @@ model User {
   createdAt       DateTime          @default(now())
   updatedAt       DateTime          @updatedAt
 
-  trainerProfile TrainerProfile?
+  trainerProfile    TrainerProfile?
   /// One per trainer this person is a client of.
-  clientProfiles ClientProfile[]
-  channels       Channel[]
-  accounts       Account[]
+  clientProfiles    ClientProfile[]
+  channels          Channel[]
+  accounts          Account[]
+  /// Devices that asked for notifications.
+  pushSubscriptions PushSubscription[]
+}
+
+/// One browser or installed app that asked for web push notifications. See docs/push.md.
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  /// The push service URL for this device. Anyone holding it could try to push to the device,
+  /// so it is never logged or exported.
+  endpoint  String   @unique
+  /// The device's public key and shared secret, base64url. Payloads are encrypted to them.
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 /// An external identity (Google) that signs in as a user. Provider tokens are deliberately not
@@ -266,6 +286,8 @@ model ClientProfile {
   /// When the trainer was last emailed about unread replies here. Cleared once they are read, so
   /// a busy conversation sends one email, not one per message.
   notifiedAt DateTime?
+  /// The same for push notifications, which repeat sooner than emails.
+  pushedAt   DateTime?
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
 
@@ -542,6 +564,8 @@ model Occurrence {
   moved       Boolean          @default(false)
   /// When the client marked it done. Set exactly while `status` is COMPLETED.
   completedAt DateTime?
+  /// When the client's devices were told this date is due. Claimed before sending.
+  pushedAt    DateTime?
   createdAt   DateTime         @default(now())
   updatedAt   DateTime         @updatedAt
 

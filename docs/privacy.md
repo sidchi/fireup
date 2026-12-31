@@ -17,11 +17,11 @@ opt-out had withdrawn every other trainer's consent one by one, and those stay w
 
 `GET /api/account/export` returns JSON for any signed-in role, at most five times an hour.
 
-| Role    | Contains                                                                        |
-| ------- | ------------------------------------------------------------------------------- |
-| All     | Account, sign-in providers, contact channels, history of actions on the account |
-| Client  | Per trainer: notes, consent, scheduled plans, messages, replies, measurements   |
-| Trainer | Profile, hours, library, templates, invites, and each client relationship       |
+| Role    | Contains                                                                      |
+| ------- | ----------------------------------------------------------------------------- |
+| All     | Account, sign-in providers, channels, notification devices (no keys), history |
+| Client  | Per trainer: notes, consent, scheduled plans, messages, replies, measurements |
+| Trainer | Profile, hours, library, templates, invites, and each client relationship     |
 
 - A client's export includes the trainer's notes about them: they are personal data about the
   client. Sessions not yet given a date are unsent work, and are left out.

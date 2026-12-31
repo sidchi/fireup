@@ -5,13 +5,16 @@ import Link from "next/link";
 
 import { AreaShell } from "@/components/area-shell";
 import { DoneButton } from "@/components/done-button";
+import { InstallPrompt } from "@/components/install-prompt";
 import { NoteForm } from "@/components/note-form";
 import { SaveOfflinePlan } from "@/components/offline-plan";
+import { PushSettings } from "@/components/push-settings";
 import { requireRole } from "@/lib/auth/server";
 import { MAX_NOTE_CHARS } from "@/lib/client/note";
 import type { OfflinePlan } from "@/lib/client/offline-plan";
 import { getClientPlan, type ClientPlan, type TodayEntry } from "@/lib/client/plan";
 import { getPrisma } from "@/lib/db";
+import { createPush } from "@/lib/push/sender";
 import { formatDate, formatInstant, formatTimeOfDay, toLocal } from "@/lib/schedule/local-time";
 
 import { submitNote, toggleDone } from "./actions";
@@ -93,6 +96,7 @@ export default async function ClientHomePage() {
   const user = await requireRole("/client", "CLIENT");
   const plan = await getClientPlan(getPrisma(), user.id);
   const { timeZone, today, next, history, trainers } = plan;
+  const push = createPush(process.env);
 
   // Each relationship, followed by today's sessions with them.
   const topics = trainers.flatMap(({ clientProfileId, name }) => [
@@ -113,6 +117,7 @@ export default async function ClientHomePage() {
   return (
     <AreaShell title="Your plan" userName={user.name}>
       <SaveOfflinePlan plan={offlineCopy(plan)} />
+      <InstallPrompt />
 
       <p className="mb-4">
         <Link href="/client/progress" className="underline">
@@ -148,6 +153,8 @@ export default async function ClientHomePage() {
           />
         </section>
       )}
+
+      {push && <PushSettings publicKey={push.publicKey} about="your plan is ready" />}
 
       <section aria-labelledby="history-heading" className="mt-8">
         <h2 id="history-heading" className="font-semibold">

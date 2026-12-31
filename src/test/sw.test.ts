@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { loadServiceWorker } from "./service-worker-harness";
+import { loadServiceWorker, ORIGIN } from "./service-worker-harness";
 
 const OFFLINE_HTML = `<link rel="stylesheet" href="/_next/static/css/app.css"/>
 <script src="/_next/static/chunks/main.js" async></script><h1>offline</h1>`;
@@ -91,4 +91,62 @@ describe("service worker", () => {
 
     expect(worker.request(path, init)).toBeUndefined();
   });
+});
+
+describe("service worker notifications", () => {
+  const load = (windows: { url: string; focus: () => Promise<void> }[] = []) =>
+    loadServiceWorker({ network: online(), windows });
+
+  it("shows what the server sent", async () => {
+    const worker = load();
+
+    await worker.push(JSON.stringify({ title: "fireup", body: "Hi", url: "/client", tag: "plan" }));
+
+    expect(worker.shown).toEqual([
+      {
+        title: "fireup",
+        options: expect.objectContaining({ body: "Hi", tag: "plan", data: { url: "/client" } }),
+      },
+    ]);
+  });
+
+  it.each([undefined, "not json", "null", '{"title": 7}'])(
+    "still shows something for the payload %s",
+    async (payload) => {
+      const worker = load();
+
+      await worker.push(payload);
+
+      expect(worker.shown.map((n) => n.title)).toEqual(["fireup"]);
+    },
+  );
+
+  it("closes the notification and opens its page", async () => {
+    const worker = load();
+
+    expect(await worker.click({ url: "/trainer/inbox/abc" })).toBe(true);
+
+    expect(worker.opened).toEqual([`${ORIGIN}/trainer/inbox/abc`]);
+  });
+
+  it("focuses the page if it is already open", async () => {
+    const focus = vi.fn(async () => {});
+    const worker = load([{ url: `${ORIGIN}/client`, focus }]);
+
+    await worker.click({ url: "/client" });
+
+    expect(focus).toHaveBeenCalledOnce();
+    expect(worker.opened).toEqual([]);
+  });
+
+  it.each(["https://elsewhere.test/steal", "//elsewhere.test/x"])(
+    "never leaves this site for %s",
+    async (url) => {
+      const worker = load();
+
+      await worker.click({ url });
+
+      expect(worker.opened).toEqual([`${ORIGIN}/`]);
+    },
+  );
 });
