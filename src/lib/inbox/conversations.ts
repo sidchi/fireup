@@ -280,7 +280,7 @@ export async function markRead(
   });
   await prisma.clientProfile.updateMany({
     where: { id: clientProfileId, trainerId, replies: { none: { readAt: null } } },
-    data: { notifiedAt: null },
+    data: { notifiedAt: null, pushedAt: null },
   });
   return count;
 }

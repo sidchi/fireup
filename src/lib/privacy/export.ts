@@ -222,6 +222,11 @@ export async function exportAccount(prisma: PrismaClient, userId: string, now: D
       suspendedReason: true,
       createdAt: true,
       accounts: { select: { provider: true, createdAt: true } },
+      // Not the endpoint or keys: with them, anyone holding the file could push to the device.
+      pushSubscriptions: {
+        orderBy: { createdAt: "asc" },
+        select: { endpoint: true, createdAt: true },
+      },
       channels: {
         select: {
           type: true,
@@ -240,7 +245,7 @@ export async function exportAccount(prisma: PrismaClient, userId: string, now: D
     orderBy: { createdAt: "asc" },
     select: { actorId: true, action: true, detail: true, createdAt: true },
   });
-  const { accounts, channels, ...account } = user;
+  const { accounts, channels, pushSubscriptions, ...account } = user;
 
   return {
     format: EXPORT_FORMAT,
@@ -248,6 +253,10 @@ export async function exportAccount(prisma: PrismaClient, userId: string, now: D
     account,
     signInProviders: accounts,
     contactChannels: channels,
+    notificationDevices: pushSubscriptions.map(({ endpoint, createdAt }) => ({
+      pushService: new URL(endpoint).hostname,
+      addedAt: createdAt,
+    })),
     asClient: await clientSections(prisma, userId),
     asTrainer: await trainerSection(prisma, userId),
     // Who else acted is their information, not this account's.

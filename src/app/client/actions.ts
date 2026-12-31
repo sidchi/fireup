@@ -8,9 +8,7 @@ import { requireRole } from "@/lib/auth/server";
 import { MAX_NOTE_CHARS, sendNote, type NoteResult } from "@/lib/client/note";
 import { setDone } from "@/lib/client/plan";
 import { getPrisma } from "@/lib/db";
-import { notifyTrainers } from "@/lib/inbox/notify";
-import { createMailer } from "@/lib/mail/create";
-import { appOrigin } from "@/lib/origin";
+import { announceReplies } from "@/lib/inbox/announce";
 
 export type NoteFormState = {
   /** Counts messages accepted, so the form can empty itself. */
@@ -54,17 +52,8 @@ export async function submitNote(previous: NoteFormState, data: FormData): Promi
   if (result.outcome === "rejected") {
     return { ...previous, text: typed, notice: null, error: ERRORS[result.reason] };
   }
-  // The trainer's email must not make the client wait, or fail their message.
-  after(async () => {
-    try {
-      await notifyTrainers(getPrisma(), [result.clientProfileId], {
-        mailer: createMailer(process.env),
-        origin: appOrigin(process.env),
-      });
-    } catch (error) {
-      console.error(`[client] trainer notification failed (${(error as Error).name})`);
-    }
-  });
+  // Telling the trainer must not make the client wait, or fail their message.
+  after(() => announceReplies(getPrisma(), process.env, [result.clientProfileId]));
   revalidatePath("/client");
   return { accepted: previous.accepted + 1, text: "", notice: "Sent.", error: null };
 }

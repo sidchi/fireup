@@ -7,9 +7,11 @@ import {
   ProviderError,
 } from "@/lib/messaging/provider";
 import type { MediaSource } from "@/lib/messaging/whatsapp/media";
+import { saveDevice } from "@/lib/push/devices";
 import { setSkipped } from "@/lib/schedule/schedules";
 import { createTestDatabase, type TestDatabase } from "@/test/db";
 import { createConsentedPair, createPair, createWhatsAppPair } from "@/test/factories";
+import { createMemorySender, fakeSubscription } from "@/test/push";
 
 import { LATE_LIMIT_MS, queueDuePlans } from "./due";
 import { handleDispatch } from "./http";
@@ -106,6 +108,19 @@ describe("the dispatcher", () => {
     expect(summary.due).toMatchObject({ queued: 0, blocked: 1 });
     expect(send).not.toHaveBeenCalled();
     expect((await usage(pair)).used).toBe(0);
+  });
+
+  it("tells a client's device once that the plan is due, where push is set up", async () => {
+    const pair = await createConsentedPair(db.prisma);
+    await schedule(pair);
+    await saveDevice(db.prisma, pair.user.id, fakeSubscription());
+    const { sender, sent } = createMemorySender();
+    const deps = { links, providers, files: createLocalFileStore("unused"), media: null, now };
+
+    expect((await runDispatch(db.prisma, deps)).pushed).toBeNull();
+    expect((await runDispatch(db.prisma, { ...deps, push: sender })).pushed).toBe(1);
+    expect((await runDispatch(db.prisma, { ...deps, push: sender })).pushed).toBe(0);
+    expect(sent).toHaveLength(1);
   });
 
   it("sends a due date once, however many times it runs", async () => {
@@ -328,6 +343,7 @@ describe("starting a run over HTTP", () => {
     waiting: 0,
     datesAdded: null,
     files: null,
+    pushed: null,
     purged: null,
     failed: [] as string[],
   };

@@ -7,6 +7,7 @@ import { createChannelProviders } from "@/lib/messaging/create";
 import { createCloudMediaSource } from "@/lib/messaging/whatsapp/cloud";
 import { cloudConfig } from "@/lib/messaging/whatsapp/config";
 import { appOrigin } from "@/lib/origin";
+import { createPush } from "@/lib/push/sender";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -21,5 +22,6 @@ export const GET = (request: Request) =>
       providers: createChannelProviders(process.env),
       files: createFileStore(process.env),
       media: whatsApp ? createCloudMediaSource(whatsApp) : null,
+      push: createPush(process.env)?.sender,
     });
   });
