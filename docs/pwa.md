@@ -10,6 +10,9 @@ wrapper is an option later if app-store distribution is wanted.
 | Android, desktop      | Chrome or Edge: menu, then **Install app** |
 | iPhone and iPad (iOS) | Safari: Share, then **Add to Home Screen** |
 
+The trainer and client home pages also offer it: an **Install** button where the browser provides
+a prompt, and the two steps in words on iOS. **Not now** is remembered on that device.
+
 Installation needs HTTPS (or `localhost`). iOS takes the name and icon from the `apple-*` tags
 in `src/app/layout.tsx` rather than relying on the manifest alone.
 
@@ -27,6 +30,8 @@ fireup will hold health data, so `public/sw.js` works from an allowlist.
 Page HTML is never stored, so the worker cache holds no client's plan. The one thing that works
 offline, a client's plan for today, is a separate, short-lived copy that the app writes and
 clears itself: see [the client's side](client.md#offline).
+
+The same worker shows [push notifications](push.md).
 
 ## Updates
 

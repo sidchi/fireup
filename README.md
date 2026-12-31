@@ -11,7 +11,8 @@ is synthetic.
 onboarding, client invites, the content library, the plan builder, scheduling, the message queue,
 the email and WhatsApp channels, inbound replies, the trainer inbox and the dispatcher that sends
 plans on time, the client's own view, adherence and progress tracking, the admin area, billing and
-privacy rights (consent, export, deletion, retention) are in place; web push is next. See the
+privacy rights (consent, export, deletion, retention) and web push are in place; Hindi and locale
+support is next. See the
 [roadmap](ROADMAP.md).
 
 ## Quick start
@@ -46,6 +47,7 @@ private window. The one-time codes (email and simulated WhatsApp) land in `.outb
 | `npm run build && npm start` | Production build and server, with the service worker enabled |
 | `npm run e2e`                | Playwright on desktop and mobile viewports (build first)     |
 | `npm run icons`              | Regenerate the PWA icons                                     |
+| `npm run vapid`              | Generate web push keys                                       |
 | `npm run db:migrate`         | Create a SQLite migration after a schema change              |
 | `npm run db:sync-postgres`   | Regenerate the Postgres schema from the SQLite one           |
 
@@ -84,6 +86,7 @@ docs/            design notes
 - [Billing: plans, Stripe test mode and the simulator](docs/billing.md)
 - [Privacy: consent, export, deletion and retention](docs/privacy.md)
 - [Installable web app and offline behaviour](docs/pwa.md)
+- [Web push notifications](docs/push.md)
 
 ## Deploying
 
@@ -99,7 +102,8 @@ migrations, so give preview deployments their own database or Neon branch.
 Plans are sent by the [dispatcher](docs/dispatch.md): set `CRON_SECRET`, and have it called every
 five minutes. The cron in `vercel.json` is daily, the most a Hobby plan allows.
 
-Paid plans are optional: see [billing set-up](docs/billing.md#set-up).
+Paid plans are optional: see [billing set-up](docs/billing.md#set-up). So are notifications: see
+[web push set-up](docs/push.md#set-up).
 
 ## License
 
