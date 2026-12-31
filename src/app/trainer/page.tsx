@@ -3,10 +3,13 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { AreaShell } from "@/components/area-shell";
+import { InstallPrompt } from "@/components/install-prompt";
+import { PushSettings } from "@/components/push-settings";
 import { requireRole } from "@/lib/auth/server";
 import { getPrisma } from "@/lib/db";
 import { findUsage } from "@/lib/dispatch/quota";
 import { countUnread } from "@/lib/inbox/conversations";
+import { createPush } from "@/lib/push/sender";
 import { describeHours } from "@/lib/trainer/business-hours";
 import { findTrainerProfile } from "@/lib/trainer/profile";
 import { SPECIALTY_LABELS } from "@/lib/trainer/profile-form";
@@ -19,9 +22,11 @@ export default async function TrainerHomePage() {
   if (!profile) redirect("/trainer/onboarding");
   const unread = await countUnread(getPrisma(), profile.id);
   const { used, quota } = await findUsage(getPrisma(), profile.id, new Date());
+  const push = createPush(process.env);
 
   return (
     <AreaShell title="Trainer home" userName={user.name}>
+      <InstallPrompt />
       <section
         aria-label="Your profile"
         className="rounded-xl p-4 text-white"
@@ -77,6 +82,7 @@ export default async function TrainerHomePage() {
           Clients and invites
         </Link>
       </p>
+      {push && <PushSettings publicKey={push.publicKey} about="a client writes" />}
     </AreaShell>
   );
 }

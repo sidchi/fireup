@@ -7,7 +7,12 @@ import { type Browser, expect, type Page } from "@playwright/test";
 import { E2E_OUTBOX_DIR } from "./env";
 
 /** An email, or a simulated WhatsApp code. */
-type OutboxMessage = { to: string; text?: string; code?: string };
+type OutboxMessage = {
+  to: string;
+  text?: string;
+  code?: string;
+  push?: { body: string; url: string };
+};
 
 /** The message most recently "sent" to `address`. */
 export async function latestMessage(address: string): Promise<OutboxMessage> {
